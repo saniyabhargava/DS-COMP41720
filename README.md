@@ -77,10 +77,10 @@ mvn spring-boot:run -pl services/chat-gateway
 ```
 
 ### Default Ports
-Service	Port	Description
-Chat Gateway	8080	Entry point
-Message Service	8081	Message handling
-User & Presence	8082	User management & presence
+- Service	Port	Description
+- Chat Gateway	8080	Entry point
+- Message Service	8081	Message handling
+- User & Presence	8082	User management & presence
 
 
 ### Workflow:
