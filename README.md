@@ -62,14 +62,15 @@ Ensure you have:
 
 ### 2. Clone Repository
 ```bash
-git clone <repo-url>
-cd distributed-chat-system
+git clone https://github.com/<your-username>/DS-COMP41720.git
+cd DS-COMP41720
+```
 3. Copy Environment Variables
-bash
-Copy code
+```bash
 cp .env.example .env
+```
 4. Build & Run
-
+```bash
 mvn clean package -DskipTests
 mvn spring-boot:run -pl services/message-service
 mvn spring-boot:run -pl services/user-presence-service
@@ -86,7 +87,6 @@ mvn spring-boot:run -pl services/chat-gateway
 ### Workflow:
 
 ```bash
-Copy code
 # Create and push your branch
 git checkout -b feat/message-service
 git push -u origin feat/message-service
