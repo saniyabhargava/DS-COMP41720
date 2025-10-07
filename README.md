@@ -6,5 +6,9 @@ Week 5 build:
 - POST /users/login -> {token:"stub-<username>"}
 - GET /users/online
 - POST /presence -> {userId,status}
-Port: 8082
-Run: mvn -pl services/user-presence-service spring-boot:run
+- Port: 8082
+
+# Run:
+```bash
+mvn -pl services/user-presence-service spring-boot:run
+```
