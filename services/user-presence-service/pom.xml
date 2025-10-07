@@ -6,6 +6,7 @@
     <groupId>com.ucd.chat</groupId>
     <artifactId>distributed-chat-system</artifactId>
     <version>1.0.0</version>
+    <relativePath>../../pom.xml</relativePath>
   </parent>
   <artifactId>user-presence-service</artifactId>
   <dependencies>
