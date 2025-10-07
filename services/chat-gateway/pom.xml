@@ -7,6 +7,7 @@
     <groupId>com.ucd.chat</groupId>
     <artifactId>distributed-chat-system</artifactId>
     <version>1.0.0</version>
+    <relativePath>../../pom.xml</relativePath>
       <!--
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
