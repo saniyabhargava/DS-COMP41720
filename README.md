@@ -8,7 +8,7 @@ A distributed chat system built with **Spring Boot** and **RESTful APIs**, decom
 
 ---
 
-## 👥 Team Members
+## Team Members
 | Name | Student ID | Assigned Service |
 |------|-------------|------------------|
 | Saniya Bhargava | 24241014 | Message Service |
@@ -17,7 +17,7 @@ A distributed chat system built with **Spring Boot** and **RESTful APIs**, decom
 
 ---
 
-## 🧰 Tech Stack
+## Tech Stack
 - **Language:** Java 17  
 - **Framework:** Spring Boot 3.x  
 - **Build Tool:** Maven  
@@ -28,8 +28,8 @@ A distributed chat system built with **Spring Boot** and **RESTful APIs**, decom
 
 ---
 
-## 📁 Repository Structure
-.
+## Repository Structure
+```bash
 ├── README.md
 ├── .gitignore
 ├── pom.xml # Parent Maven config
@@ -39,10 +39,10 @@ A distributed chat system built with **Spring Boot** and **RESTful APIs**, decom
 │ └── user-presence-service/ # Alicja's module
 └── LICENSE
 
-
+```
 ---
 
-## ⚙️ Setup
+## Setup
 ### Prerequisites
 - Java 17+
 - Maven 3.8+
@@ -62,28 +62,29 @@ mvn -pl services/message-service spring-boot:run
 mvn -pl services/chat-gateway spring-boot:run
 mvn -pl services/user-presence-service spring-boot:run
 
-Default Ports
-ServicePortDescription
-Chat Gateway8080Entry point
-Message Service8081Message handling
-User & Presence8082User management & presence
-📊 Workflow
+```
+### Ports
+- ServicePortDescription
+- Chat Gateway8080Entry point
+- Message Service8081Message handling
+= User & Presence8082User management & presence
+
+### Workflow
 
 Each team member works on their branch:
 
-feat/message-service
+- feat/message-service
 
-feat/chat-gateway
+- feat/chat-gateway
 
-feat/user-presence
+- feat/user-presence
 
 Commit → push → open PR → review → merge to main.
 
-🧪 Health Checks
-curl http://localhost:8080/health
-curl http://localhost:8081/health
-curl http://localhost:8082/health
 
-⚖️ License
+### Health Checks
+- curl http://localhost:8080/health
+- curl http://localhost:8081/health
+- curl http://localhost:8082/health
 
-This project is for academic use only under University College Dublin coursework module.
+---
