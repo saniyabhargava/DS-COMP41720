@@ -1,4 +1,4 @@
-﻿# Distributed Chat System using Spring Boot, Java 17, and REST APIs
+# Distributed Chat System using Spring Boot, Java 17, and REST APIs
 
 A distributed chat system built with **Spring Boot** and **RESTful APIs**, decomposed into three core services:
 
@@ -88,3 +88,4 @@ Commit → push → open PR → review → merge to main.
 - curl http://localhost:8082/health
 
 ---
+
