@@ -17,6 +17,20 @@ public class UserService {
 
     // User management
     public User registerUser(String username, String password) { // Can later add email
+        // Don't allow registration without a username/password
+        if (username == null || username.trim().isEmpty() ||
+            password == null || password.trim().isEmpty()) {
+            throw new IllegalArgumentException("Username and password cannot be empty.");
+        }
+
+        // Check for duplicates
+        for (User existingUser : users.values()) {
+            if (existingUser.getUsername().equalsIgnoreCase(username)) {
+                throw new IllegalArgumentException("Username already exists.");
+            }
+        }
+
+        // Create new user
         long newId = idGenerator.getAndIncrement();
         User newUser = new User(newId, username, password);
         users.put(newId, newUser);
@@ -24,9 +38,21 @@ public class UserService {
     }
 
     public User loginUser(String username, String password) {
+        // Don't allow login without a username/password
+        if (username == null || username.trim().isEmpty() ||
+            password == null || password.trim().isEmpty()) {
+            throw new IllegalArgumentException("Username and password cannot be empty.");
+        }
+
         // Find user by username & password match
         for (User user: users.values()) {
-            if (user.getUsername().equals(username)) {
+            if (user.getUsername().equalsIgnoreCase(username)) {
+
+                // Don't login a user who's already logged in
+                if (user.isOnline()) {
+                    throw new IllegalStateException("User already logged in.");
+                }
+                
                 // Check password (later switch to passwordHash)
                 if (user.getPassword().equals(password)) {
                     user.setOnline(true);
@@ -36,13 +62,11 @@ public class UserService {
                     user.setConnectedToNode("test-node");
                     return user;
                 } else {
-                    // Don't log the user in - wrong password
-                    return null;
+                    throw new IllegalArgumentException("Incorrect password.");
                 }
             }
         }
-        // User not found
-        return null;
+        throw new IllegalArgumentException("User not found.");
     }
 
     public boolean logoutUser(Long userId) {
