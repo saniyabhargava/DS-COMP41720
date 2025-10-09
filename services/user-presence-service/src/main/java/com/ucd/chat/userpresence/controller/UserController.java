@@ -22,31 +22,39 @@ public class UserController {
 
     // Endpoints
     @PostMapping("/register")
-    public ResponseEntity<User> registerUser(@RequestBody Map<String, String> request) { // Spring converts JSON request like username:alice, password:pass123 into Java object/Map called request
-        // Pull needed values from map to pass them to service layer
-        String username = request.get("username");
-        String password = request.get("password");
+    public ResponseEntity<?> registerUser(@RequestBody Map<String, String> request) { // Spring converts JSON request like username:alice, password:pass123 into Java object/Map called request
+        try {
+            // Pull needed values from map to pass them to service layer
+            String username = request.get("username");
+            String password = request.get("password");
 
-        // Call service layer to register user
-        User newUser = userService.registerUser(username, password);
+            // Call service layer to register user
+            User newUser = userService.registerUser(username, password);
 
-        // Spring converts User object into JSON for client
-        return ResponseEntity.ok(newUser);
+            // Spring converts User object into JSON for client
+            return ResponseEntity.ok(newUser);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     @PostMapping("/login")
-    public ResponseEntity<User> loginUser(@RequestBody Map<String, String> request) {
-        String username = request.get("username");
-        String password = request.get("password");
+    public ResponseEntity<?> loginUser(@RequestBody Map<String, String> request) { // ? means endpoint can return either User or error message
+        try {
+            String username = request.get("username");
+            String password = request.get("password");
 
-        User user = userService.loginUser(username, password);
+            User user = userService.loginUser(username, password);
 
-        // Return 401 Unauthorized if login fails (eg: user is null)
-        if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            // Return 401 Unauthorized if login fails (eg: user is null)
+            if (user == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
+
+            return ResponseEntity.ok(user);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
-
-        return ResponseEntity.ok(user);
     }
 
     @PostMapping("/logout/{id}")
