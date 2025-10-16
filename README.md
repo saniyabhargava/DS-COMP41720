@@ -8,7 +8,7 @@ A distributed chat system built with **Spring Boot** and **RESTful APIs**, decom
 
 ---
 
-## 👥 Team Members
+## Team Members
 | Name | Student ID | Assigned Service |
 |------|-------------|------------------|
 | Saniya Bhargava | 24241014 | Message Service |
@@ -17,7 +17,7 @@ A distributed chat system built with **Spring Boot** and **RESTful APIs**, decom
 
 ---
 
-## 🧰 Tech Stack
+## Tech Stack
 - **Language:** Java 17  
 - **Framework:** Spring Boot 3.x  
 - **Build Tool:** Maven  
@@ -28,7 +28,7 @@ A distributed chat system built with **Spring Boot** and **RESTful APIs**, decom
 
 ---
 
-## 📁 Repository Structure
+##  Repository Structure
 .
 ├── README.md
 ├── .gitignore
@@ -42,7 +42,7 @@ A distributed chat system built with **Spring Boot** and **RESTful APIs**, decom
 
 ---
 
-## ⚙️ Setup
+##  Setup
 ### Prerequisites
 - Java 17+
 - Maven 3.8+
@@ -67,7 +67,7 @@ ServicePortDescription
 Chat Gateway8080Entry point
 Message Service8081Message handling
 User & Presence8082User management & presence
-📊 Workflow
+Workflow
 
 Each team member works on their branch:
 
@@ -79,11 +79,11 @@ feat/user-presence
 
 Commit → push → open PR → review → merge to main.
 
-🧪 Health Checks
+Health Checks
 curl http://localhost:8080/health
 curl http://localhost:8081/health
 curl http://localhost:8082/health
 
-⚖️ License
+License
 
 This project is for academic use only under University College Dublin coursework module.
