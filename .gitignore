@@ -38,3 +38,7 @@ out/
 # OS junk
 .DS_Store
 Thumbs.db
+
+target/
+.vscode/
+*.iml
