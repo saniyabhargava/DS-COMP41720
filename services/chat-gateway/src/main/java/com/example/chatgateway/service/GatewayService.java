@@ -33,13 +33,40 @@ public class GatewayService {
         }
     }
 
-    // Forward GET requests to User Service
-    public ResponseEntity<String> forwardUserGet(String path) {
+    // Handle sending a message
+public ResponseEntity<String> handleMessage(Map<String, Object> payload) {
+    String sender = (String) payload.get("sender");
+    String recipientUsername = (String) payload.get("recipient"); // now a username
+    if (recipientUsername == null || recipientUsername.isEmpty()) {
+        return ResponseEntity.badRequest().body("❌ Recipient username is missing");
+    }
+
+    // Step 1: Get recipient info from user service
+    String recipientEndpoint = userPresenceUrl + "/api/user/username/" + recipientUsername;
+    Map<String, Object> recipientInfo;
+
+    try {
+        ResponseEntity<Map> response = restTemplate.getForEntity(recipientEndpoint, Map.class);
+        recipientInfo = response.getBody();
+        if (recipientInfo == null) {
+            return ResponseEntity.badRequest().body("❌ Recipient not found");
+        }
+    } catch (Exception e) {
+        return ResponseEntity.internalServerError()
+                .body("❌ Failed to reach user service for recipient info");
+    }
+
+    boolean isOnline = Boolean.TRUE.equals(recipientInfo.get("online"));
+
+    // Step 2: Send message if recipient is online
+    if (isOnline) {
         try {
-            String response = restTemplate.getForObject(userServiceUrl + path, String.class);
-            return ResponseEntity.ok(response);
-        } catch (HttpClientErrorException | HttpServerErrorException ex) {
-            return ResponseEntity.status(ex.getStatusCode()).body(ex.getResponseBodyAsString());
+            ResponseEntity<String> messageResponse = restTemplate.postForEntity(
+                    messageServiceUrl + "/messages",
+                    payload,
+                    String.class
+            );
+            return ResponseEntity.ok("✅ Message sent to " + recipientUsername + ": " + messageResponse.getBody());
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body("Failed to reach user service");
         }
