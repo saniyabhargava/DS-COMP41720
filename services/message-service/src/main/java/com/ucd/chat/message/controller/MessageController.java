@@ -11,6 +11,8 @@ import java.util.stream.Collectors;
 
 @RestController
 public class MessageController {
+    private final MessageService messageService;
+    public MessageController(MessageService messageService) { this.messageService = messageService; }
 
     private final PresenceClient presence;
 
@@ -40,7 +42,7 @@ public class MessageController {
                     "error", "VALIDATION_ERROR",
                     "missing", missing
             );
-            System.out.println("❌ /messages validation failed: " + body);
+            System.out.println("/messages validation failed: " + body);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }
 
@@ -57,7 +59,7 @@ public class MessageController {
                     "message", in,
                     "ts", Instant.now().toString()
             );
-            System.out.println("⚠️  Presence unavailable; storing later by default: " + body);
+            System.out.println("Presence unavailable; storing later by default: " + body);
             outbox.add(appendTs(in));
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
         }

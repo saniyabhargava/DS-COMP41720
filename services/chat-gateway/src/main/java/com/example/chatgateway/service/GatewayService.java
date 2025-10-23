@@ -1,87 +1,45 @@
 package com.example.chatgateway.service;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.Map;
+
 @Service
 public class GatewayService {
+    private final RestTemplate rest = new RestTemplate();
 
-    @Value("${message.service.url}")
+    @Value("${user.service.baseUrl}")
+    private String userServiceUrl;
+
+    @Value("${message.service.baseUrl}")
     private String messageServiceUrl;
 
-    @Value("${user.presence.service.url}")
-    private String userPresenceUrl;
-
-    private final RestTemplate restTemplate = new RestTemplate();
-
-    public Map<String, Object> fullHealthCheck() {
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("gateway", "OK");
-
-        try {
-            String msgHealth = restTemplate.getForObject(messageServiceUrl + "/health", String.class);
-            result.put("messageService", msgHealth);
-        } catch (Exception e) {
-            result.put("messageService", "DOWN");
-        }
-
-        try {
-            String userHealth = restTemplate.getForObject(userPresenceUrl + "/health", String.class);
-            result.put("userPresenceService", userHealth);
-        } catch (Exception e) {
-            result.put("userPresenceService", "DOWN");
-        }
-
-        return result;
+    public ResponseEntity<?> register(Map<String, String> body) {
+        String url = userServiceUrl + "/api/user/register";
+        return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body), String.class);
     }
 
-    // Handle sending a message
-public ResponseEntity<String> handleMessage(Map<String, Object> payload) {
-    String sender = (String) payload.get("sender");
-    String recipientUsername = (String) payload.get("recipient"); // now a username
-    if (recipientUsername == null || recipientUsername.isEmpty()) {
-        return ResponseEntity.badRequest().body("❌ Recipient username is missing");
+    public ResponseEntity<?> login(Map<String, String> body) {
+        String url = userServiceUrl + "/api/user/login";
+        return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body), String.class);
     }
 
-    // Step 1: Get recipient info from user service
-    String recipientEndpoint = userPresenceUrl + "/api/user/username/" + recipientUsername;
-    Map<String, Object> recipientInfo;
+    public ResponseEntity<?> sendMessage(Map<String, Object> body) {
+        String recipientId = String.valueOf(body.get("recipientId"));
+        // Presence check
+        String presenceUrl = userServiceUrl + "/api/user/online/" + recipientId;
+        Boolean isOnline = rest.getForObject(presenceUrl, Boolean.class);
 
-    try {
-        ResponseEntity<Map> response = restTemplate.getForEntity(recipientEndpoint, Map.class);
-        recipientInfo = response.getBody();
-        if (recipientInfo == null) {
-            return ResponseEntity.badRequest().body("❌ Recipient not found");
-        }
-    } catch (Exception e) {
-        return ResponseEntity.internalServerError()
-                .body("❌ Failed to reach user service for recipient info");
-    }
+        // Annotate status for message-service to persist
+        body.put("status", (isOnline != null && isOnline) ? "SENT" : "STORED_FOR_LATER");
 
-    boolean isOnline = Boolean.TRUE.equals(recipientInfo.get("online"));
-
-    // Step 2: Send message if recipient is online
-    if (isOnline) {
-        try {
-            ResponseEntity<String> messageResponse = restTemplate.postForEntity(
-                    messageServiceUrl + "/messages",
-                    payload,
-                    String.class
-            );
-            return ResponseEntity.ok("✅ Message sent to " + recipientUsername + ": " + messageResponse.getBody());
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError()
-                    .body("❌ Failed to send message to message service");
-        }
-    } else {
-        // Step 3: Recipient offline → queue message
-        System.out.println("ℹ️ " + recipientUsername + " is offline. Message queued for later delivery.");
-        return ResponseEntity.ok("📨 " + recipientUsername + " is offline. Message is queued.");
+        // Forward to message-service
+        String url = messageServiceUrl + "/api/message/send";
+        return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body), String.class);
     }
 }
-}
+
+

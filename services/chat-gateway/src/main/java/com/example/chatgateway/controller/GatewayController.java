@@ -1,34 +1,29 @@
 package com.example.chatgateway.controller;
 
+import com.example.chatgateway.service.GatewayService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
 import java.util.Map;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.example.chatgateway.service.GatewayService;
-
 @RestController
-@RequestMapping("/gateway")
+@RequestMapping("/api/gateway")
 public class GatewayController {
-
     private final GatewayService gatewayService;
+    public GatewayController(GatewayService gatewayService) { this.gatewayService = gatewayService; }
 
-    public GatewayController(GatewayService gatewayService) {
-        this.gatewayService = gatewayService;
+    @PostMapping("/register")
+    public ResponseEntity<?> register(@RequestBody Map<String, String> body) {
+        return gatewayService.register(body);
     }
 
-    @GetMapping("/health")
-    public Map<String, Object> health() {
-        return gatewayService.fullHealthCheck();
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
+        return gatewayService.login(body);
     }
 
-    // Send a message
-    @PostMapping("/messages")
-    public ResponseEntity<String> sendMessage(@RequestBody Map<String, Object> payload) {
-        return gatewayService.handleMessage(payload);
+    @PostMapping("/sendMessage")
+    public ResponseEntity<?> sendMessage(@RequestBody Map<String, Object> body) {
+        return gatewayService.sendMessage(body);
     }
 }
