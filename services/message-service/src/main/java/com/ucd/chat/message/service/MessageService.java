@@ -23,4 +23,8 @@ public class MessageService {
     public List<Message> history(String chatId) {
         return new ArrayList<>(store.getOrDefault(chatId, List.of()));
     }
+
+    public Map<String, List<Message>> all() {
+        return store;
+    }
 }
