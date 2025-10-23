@@ -5,13 +5,13 @@ import java.time.LocalDateTime;
 public class User {
     private Long userId;
     private String username;
-    private String password;
-
-    private boolean online;
-    private String connectedToNode;
-
+    private String password; // Plain text for testing, switch to passwordHash later - use BCryptPasswordEncoder in Spring Security
     private LocalDateTime accountCreatedAt;
     private LocalDateTime lastLogin;
+
+    // Presence tracking
+    private boolean online;
+    private String connectedToNode; // User needs to connect to Message Service node
     private LocalDateTime lastActiveAt;
 
     public User(Long userId, String username, String password) {
@@ -19,23 +19,27 @@ public class User {
         this.username = username;
         this.password = password;
         this.accountCreatedAt = LocalDateTime.now();
-        this.online = false;
+        this.online = false;  // User is offline until connected
     }
 
+    // Getters & Setters
     public Long getUserId() { return userId; }
     public void setUserId(Long userId) { this.userId = userId; }
 
     public String getUsername() { return username; }
+    
     public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
 
-    public boolean isOnline() { return online; }
-    public void setOnline(boolean online) { this.online = online; }
+    public boolean isOnline() { return online; } // Other services need to check this to deliever messages
+    public void setOnline(boolean online) { this.online = online; } 
 
-    public String getConnectedToNode() { return connectedToNode; }
-    public void setConnectedToNode(String connectedToNode) { this.connectedToNode = connectedToNode; }
+    public String getConnectedToNode() { return connectedToNode; } // System needs to know which node to send messages to
+    public void setConnectedToNode(String connectedToNode) { this.connectedToNode = connectedToNode; } // For distributed routing
 
-    public LocalDateTime getAccountCreatedAt() { return accountCreatedAt; }
-    public LocalDateTime getLastLogin() { return lastLogin; }
+    public LocalDateTime getAccountCreatedAt() { return accountCreatedAt; } // For when you want to display account info
+    
+    public LocalDateTime getLastLogin() { return lastLogin; } // Can be used for presence checks
     public void setLastLogin(LocalDateTime lastLogin) { this.lastLogin = lastLogin; }
 
     public LocalDateTime getLastActiveAt() { return lastActiveAt; }
