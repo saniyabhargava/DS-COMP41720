@@ -12,14 +12,56 @@ public class GatewayController {
     private final GatewayService gatewayService;
     public GatewayController(GatewayService gatewayService) { this.gatewayService = gatewayService; }
 
+
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody Map<String, String> body) {
-        return gatewayService.register(body);
+    public ResponseEntity<String> register(@RequestBody Object payload) {
+        return gatewayService.forwardUserPost("/register", payload);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
-        return gatewayService.login(body);
+    public ResponseEntity<String> login(@RequestBody Object payload) {
+        return gatewayService.forwardUserPost("/login", payload);
+    }
+
+    @PostMapping("/logout/{id}")
+    public ResponseEntity<String> logout(@PathVariable("id") Long id) {
+        return gatewayService.forwardUserPost("/logout/" + id, null);
+    }
+
+    @PostMapping("/set-online/{id}")
+    public ResponseEntity<String> setOnline(@PathVariable("id") Long id, @RequestBody Object payload) {
+        return gatewayService.forwardUserPost("/set-online/" + id, payload);
+    }
+
+    @PostMapping("/offline/{id}")
+    public ResponseEntity<String> setOffline(@PathVariable("id") Long id) {
+        return gatewayService.forwardUserPost("/offline/" + id, null);
+    }
+
+    @PostMapping("/active/{id}")
+    public ResponseEntity<String> updateActive(@PathVariable("id") Long id) {
+        return gatewayService.forwardUserPost("/active/" + id, null);
+    }
+
+    // User Service endpoints (GET)
+    @GetMapping("/{id}")
+    public ResponseEntity<String> getUserById(@PathVariable("id") Long id) {
+        return gatewayService.forwardUserGet("/" + id);
+    }
+
+    @GetMapping("/username/{username}")
+    public ResponseEntity<String> getUserByUsername(@PathVariable("username") String username) {
+        return gatewayService.forwardUserGet("/username/" + username);
+    }
+
+    @GetMapping("/online/{id}")
+    public ResponseEntity<String> isOnline(@PathVariable("id") Long id) {
+        return gatewayService.forwardUserGet("/online/" + id);
+    }
+
+    @GetMapping("/node/{id}")
+    public ResponseEntity<String> getNode(@PathVariable("id") Long id) {
+        return gatewayService.forwardUserGet("/node/" + id);
     }
 
     @PostMapping("/sendMessage")
