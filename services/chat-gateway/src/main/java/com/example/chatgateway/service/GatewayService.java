@@ -6,6 +6,8 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestTemplate;
 
 @Service
@@ -40,6 +42,33 @@ public class GatewayService {
         return result;
     }
 
+// Forward POST requests to User Service
+    public ResponseEntity<String> forwardUserPost(String path, Object payload) {
+        try {
+            return restTemplate.postForEntity(userPresenceUrl + path, payload, String.class);
+        } catch (HttpClientErrorException | HttpServerErrorException ex) {
+            return ResponseEntity.status(ex.getStatusCode()).body(ex.getResponseBodyAsString());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().body("Failed to reach user service");
+        }
+    }
+
+    // Forward GET requests to User Service
+    public ResponseEntity<String> forwardUserGet(String path) {
+        try {
+            String response = restTemplate.getForObject(userPresenceUrl + path, String.class);
+            return ResponseEntity.ok(response);
+        } catch (HttpClientErrorException | HttpServerErrorException ex) {
+            return ResponseEntity.status(ex.getStatusCode()).body(ex.getResponseBodyAsString());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().body("Failed to reach user service");
+        }
+    }
+
+
+    ///////////////////////////
     // Handle sending a message
 public ResponseEntity<String> handleMessage(Map<String, Object> payload) {
     String sender = (String) payload.get("sender");
