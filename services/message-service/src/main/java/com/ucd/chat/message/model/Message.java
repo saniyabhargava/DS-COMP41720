@@ -3,30 +3,29 @@ package com.ucd.chat.message.model;
 import java.time.Instant;
 
 public class Message {
-  private String id;
-  private String chatId;
-  private String senderId;
-  private String text;
-  private Instant timestamp;
+    private String messageId;
+    private String chatId;
+    private String senderId;
+    private String recipientId;
+    private String text;
+    private String status; // SENT or STORED_FOR_LATER
+    private Instant createdAt;
 
-  public Message() {}
+    public Message(String messageId, String chatId, String senderId, String recipientId, String text, String status, Instant createdAt) {
+        this.messageId = messageId;
+        this.chatId = chatId;
+        this.senderId = senderId;
+        this.recipientId = recipientId;
+        this.text = text;
+        this.status = status;
+        this.createdAt = createdAt;
+    }
 
-  public Message(String id, String chatId, String senderId, String text, Instant timestamp) {
-    this.id = id;
-    this.chatId = chatId;
-    this.senderId = senderId;
-    this.text = text;
-    this.timestamp = timestamp;
-  }
-
-  public String getId() { return id; }
-  public void setId(String id) { this.id = id; }
-  public String getChatId() { return chatId; }
-  public void setChatId(String chatId) { this.chatId = chatId; }
-  public String getSenderId() { return senderId; }
-  public void setSenderId(String senderId) { this.senderId = senderId; }
-  public String getText() { return text; }
-  public void setText(String text) { this.text = text; }
-  public Instant getTimestamp() { return timestamp; }
-  public void setTimestamp(Instant timestamp) { this.timestamp = timestamp; }
+    public String getMessageId() { return messageId; }
+    public String getChatId() { return chatId; }
+    public String getSenderId() { return senderId; }
+    public String getRecipientId() { return recipientId; }
+    public String getText() { return text; }
+    public String getStatus() { return status; }
+    public Instant getCreatedAt() { return createdAt; }
 }

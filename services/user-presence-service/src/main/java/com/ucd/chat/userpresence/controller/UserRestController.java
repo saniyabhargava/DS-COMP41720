@@ -2,7 +2,6 @@ package com.ucd.chat.userpresence.controller;
 
 import com.ucd.chat.userpresence.model.User;
 import com.ucd.chat.userpresence.service.UserService;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -49,26 +48,21 @@ public class UserRestController {
             String password = request.get("password");
 
             User user = userService.loginUser(username, password);
-
-            // Return 401 Unauthorized if login fails (eg: user is null)
-            if (user == null) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-            }
-
             return ResponseEntity.ok(user);
-        } catch (IllegalArgumentException | IllegalStateException e) {
+        } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", e.getMessage()));
         }
     }
 
     @PostMapping("/logout/{id}")
-    public ResponseEntity<Boolean> logoutUser(@PathVariable("id") Long userId) {
-        boolean updatedStatus = userService.logoutUser(userId);
+    public ResponseEntity<Void> logoutUser(@PathVariable("id") Long userId) {
+        boolean loggedOut = userService.logoutUser(userId);
 
-        if (!updatedStatus) {
+        if (!loggedOut) {
             return ResponseEntity.notFound().build();
         }
-
         return ResponseEntity.ok().build(); // Returns 200 OK with no body
     }
 
@@ -76,7 +70,6 @@ public class UserRestController {
     @GetMapping("/{id}")
     public ResponseEntity<User> getUserById(@PathVariable("id") Long userId) {
         User user = userService.getUserById(userId);
-
         if (user == null) {
             return ResponseEntity.notFound().build(); // 404
         }
@@ -122,7 +115,6 @@ public class UserRestController {
         return ResponseEntity.ok().build();
     }
 
-    // Check if user is online
     @GetMapping("/online/{id}")
     public ResponseEntity<Boolean> isUserOnline(@PathVariable("id") Long userId) {
         Boolean online = userService.isUserOnline(userId);
@@ -146,7 +138,8 @@ public class UserRestController {
         return ResponseEntity.ok(node);
     }
 
-    // Get full user presence information (online status, connected node, last active time)
+    // Get full user presence information (online status, connected node, last
+    // active time)
     @GetMapping("/presence/{id}")
     public ResponseEntity<?> getUserPresence(@PathVariable("id") Long userId) {
         User user = userService.getUserById(userId);
@@ -155,10 +148,9 @@ public class UserRestController {
         }
 
         return ResponseEntity.ok(Map.of(
-            "online", user.isOnline(),
-            "node", user.getConnectedToNode(),
-            "lastActive", user.getLastActiveAt()
-        ));
+                "online", user.isOnline(),
+                "node", user.getConnectedToNode(),
+                "lastActive", user.getLastActiveAt()));
     }
 
     // Update last active time

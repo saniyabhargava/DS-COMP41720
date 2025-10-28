@@ -22,10 +22,9 @@ public class UserService {
     }
 
     // User management
-    public User registerUser(String username, String password) { // Can later add email
+    public User registerUser(String username, String password) {
         // Don't allow registration without a username/password
-        if (username == null || username.trim().isEmpty() ||
-            password == null || password.trim().isEmpty()) {
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
             throw new IllegalArgumentException("Username and password cannot be empty.");
         }
 
@@ -35,7 +34,6 @@ public class UserService {
                 throw new IllegalArgumentException("Username already exists.");
             }
         }
-
         // Create new user
         long newId = idGenerator.getAndIncrement();
         User newUser = new User(newId, username, password);
@@ -45,20 +43,17 @@ public class UserService {
 
     public User loginUser(String username, String password) {
         // Don't allow login without a username/password
-        if (username == null || username.trim().isEmpty() ||
-            password == null || password.trim().isEmpty()) {
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
             throw new IllegalArgumentException("Username and password cannot be empty.");
         }
 
         // Find user by username & password match
-        for (User user: users.values()) {
+        for (User user : users.values()) {
             if (user.getUsername().equalsIgnoreCase(username)) {
 
                 // Don't login a user who's already logged in
-                if (user.isOnline()) {
-                    throw new IllegalStateException("User already logged in.");
-                }
-                
+                if (user.isOnline()) throw new IllegalStateException("User already logged in.");
+
                 // Check password (later switch to passwordHash)
                 if (user.getPassword().equals(password)) {
                     user.setOnline(true);
@@ -88,15 +83,13 @@ public class UserService {
         return false;
     }
 
-    public User getUserById(Long userId) {
-        return users.get(userId);
+    public User getUserById(Long id) { 
+        return users.get(id); 
     }
 
     public User getUserByUsername(String username) {
         for (User user : users.values()) {
-            if (user.getUsername().equals(username)) {
-                return user;
-            }
+            if (user.getUsername().equalsIgnoreCase(username)) return user;
         }
         return null;
     }
@@ -134,10 +127,13 @@ public class UserService {
         }
         return user.isOnline();
     }
-    
+
     public String getConnectedNode(Long userId) {
         User user = users.get(userId);
-        return (user != null) ? user.getConnectedToNode() : null;
+        if (user == null) {
+            return null;
+        }
+        return user.getConnectedToNode();
     }
 
     public boolean updateLastActive(Long userId) {
