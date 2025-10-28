@@ -6,17 +6,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.Map;
 
 // Passes HTTP requests from frontend to service layer with needed info, returns response
 @RestController
 @RequestMapping("/api/user")
-public class UserController {
+public class UserRestController {
+
     private final UserService userService;
 
-    public UserController(UserService userService) { 
-        this.userService = userService; 
+    public UserRestController(UserService userService) {
+        this.userService = userService;
     }
 
     // Endpoints
@@ -88,7 +88,7 @@ public class UserController {
 
         return ResponseEntity.ok(user);
     }
- 
+
     // Set user online
     @PostMapping("/set-online/{id}")
     public ResponseEntity<Boolean> setUserOnline(@PathVariable("id") Long userId,
@@ -138,7 +138,8 @@ public class UserController {
         return ResponseEntity.ok(node);
     }
 
-    // Get full user presence information (online status, connected node, last active time)
+    // Get full user presence information (online status, connected node, last
+    // active time)
     @GetMapping("/presence/{id}")
     public ResponseEntity<?> getUserPresence(@PathVariable("id") Long userId) {
         User user = userService.getUserById(userId);
@@ -147,10 +148,9 @@ public class UserController {
         }
 
         return ResponseEntity.ok(Map.of(
-            "online", user.isOnline(),
-            "node", user.getConnectedToNode(),
-            "lastActive", user.getLastActiveAt()
-        ));
+                "online", user.isOnline(),
+                "node", user.getConnectedToNode(),
+                "lastActive", user.getLastActiveAt()));
     }
 
     // Update last active time
@@ -167,7 +167,7 @@ public class UserController {
 
     // Check service is alive
     @GetMapping("/health")
-    public ResponseEntity<String> health() { 
-        return ResponseEntity.ok("User-presence service is healthy."); 
+    public ResponseEntity<String> health() {
+        return ResponseEntity.ok("User-presence service is healthy.");
     }
 }
