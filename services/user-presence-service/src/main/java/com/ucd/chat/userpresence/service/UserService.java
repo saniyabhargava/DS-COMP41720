@@ -1,5 +1,6 @@
 package com.ucd.chat.userpresence.service;
 
+import com.ucd.chat.userpresence.websocket.UserPresenceWebSocketHandler;
 import com.ucd.chat.userpresence.model.User;
 import org.springframework.stereotype.Service;
 
@@ -9,11 +10,16 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 // Handles logic - what app does in response to frontend requests
+// Includes logic to trigger presence change broadcasts
 @Service
 public class UserService {
     private final Map<Long, User> users = new HashMap<>(); // Map user to id (in memory-storage), later switch to db
     private final AtomicLong idGenerator = new AtomicLong(1); // Unique id generation for concurrent requests
+    private final UserPresenceWebSocketHandler webSocketHandler;
 
+    public UserService(UserPresenceWebSocketHandler webSocketHandler) {
+        this.webSocketHandler = webSocketHandler;
+    }
 
     // User management
     public User registerUser(String username, String password) { // Can later add email
@@ -60,6 +66,7 @@ public class UserService {
                     // Connect to node for message routing
                     // Node hardcoded for now
                     user.setConnectedToNode("test-node");
+                    notifyPresenceChange(user);
                     return user;
                 } else {
                     throw new IllegalArgumentException("Incorrect password.");
@@ -75,6 +82,7 @@ public class UserService {
             user.setOnline(false);
             user.setConnectedToNode(null);
             user.setLastActiveAt(LocalDateTime.now());
+            notifyPresenceChange(user);
             return true;
         }
         return false;
@@ -100,6 +108,7 @@ public class UserService {
             user.setOnline(true);
             user.setConnectedToNode(nodeName);
             user.setLastActiveAt(LocalDateTime.now());
+            notifyPresenceChange(user);
             return true;
         }
         return false;
@@ -112,6 +121,7 @@ public class UserService {
             user.setOnline(false);
             user.setConnectedToNode(null);
             user.setLastActiveAt(LocalDateTime.now());
+            notifyPresenceChange(user);
             return true;
         }
         return false;
@@ -138,4 +148,9 @@ public class UserService {
         }
         return false;
     }
+
+    // Helper for broadchasting presence changes
+    private void notifyPresenceChange(User user) {
+        webSocketHandler.broadcastPresenceStatus(user);
+    }   
 }
