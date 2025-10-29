@@ -3,8 +3,6 @@ package com.example.chatgateway.service;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -56,7 +54,9 @@ public class GatewayService {
 
         // Forward to message-service
         String url = messageServiceUrl + "/send";
-        return restTemplate.exchange(url, HttpMethod.POST, new HttpEntity<>(body), String.class);
+        ResponseEntity<Map> response = restTemplate.postForEntity(url, body, Map.class);
+
+        return ResponseEntity.status(response.getStatusCode()).body(response.getBody());
     }
 }
 
