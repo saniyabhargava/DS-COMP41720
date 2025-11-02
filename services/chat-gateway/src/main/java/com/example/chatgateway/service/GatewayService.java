@@ -3,8 +3,6 @@ package com.example.chatgateway.service;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -44,7 +42,7 @@ public class GatewayService {
             return ResponseEntity.internalServerError().body("Failed to reach user service");
         }
     }
-
+    ////// for REST send to message service //////
     public ResponseEntity<?> sendMessage(Map<String, Object> body) {
         String recipientId = String.valueOf(body.get("recipientId"));
         // Presence check
@@ -56,8 +54,58 @@ public class GatewayService {
 
         // Forward to message-service
         String url = messageServiceUrl + "/send";
-        return restTemplate.exchange(url, HttpMethod.POST, new HttpEntity<>(body), String.class);
+        ResponseEntity<Map> response = restTemplate.postForEntity(url, body, Map.class);
+
+        return ResponseEntity.status(response.getStatusCode()).body(response.getBody());
     }
+
+///////// for websocket ///////////
+    public boolean isUserOnline(String userId) {
+    try {
+        String url = userServiceUrl + "/online/" + userId;
+        Boolean online = restTemplate.getForObject(url, Boolean.class);
+        return online != null && online;
+    } catch (Exception e) {
+        return false;
+    }
+    }
+
+    public boolean doesUserExist(String userId) {
+        try {
+            String url = userServiceUrl + "/" + userId;
+            ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
+            return response.getStatusCode().is2xxSuccessful();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public Map<String, Object> forwardMessageToMessageService(Map<String, Object> message) {
+        try {
+            // Step 1: Check if recipient is online
+            String recipientId = String.valueOf(message.get("recipientId"));
+            String presenceUrl = userServiceUrl + "/online/" + recipientId;
+            Boolean isOnline = restTemplate.getForObject(presenceUrl, Boolean.class);
+
+            // Step 2: Annotate status
+            message.put("status", (isOnline != null && isOnline) ? "SENT" : "STORED_FOR_LATER");
+
+            // Step 3: Forward to message service
+            String url = messageServiceUrl + "/send";
+            ResponseEntity<Map> response = restTemplate.postForEntity(url, message, Map.class);
+
+            return response.getBody() != null ? response.getBody() : Map.of();
+        } catch (HttpClientErrorException | HttpServerErrorException ex) {
+            return Map.of(
+                "status", ex.getStatusCode().value(),
+                "error", ex.getResponseBodyAsString()
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Map.of("error", "Failed to reach message service");
+        }
+    }
+
 }
 
 
