@@ -32,6 +32,7 @@ public class UserRestController {
 
             // Call service layer to register user
             User newUser = userService.registerUser(username, password);
+            newUser.setPassword(null); // remove password before sending back
 
             // Spring converts User object into JSON for client
             return ResponseEntity.ok(newUser);
@@ -48,6 +49,8 @@ public class UserRestController {
             String password = request.get("password");
 
             User user = userService.loginUser(username, password);
+            user.setPassword(null);
+
             return ResponseEntity.ok(user);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));

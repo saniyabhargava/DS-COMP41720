@@ -1,11 +1,21 @@
 package com.ucd.chat.userpresence.model;
 
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "users")
 public class User {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long userId;
+
+    @Column(nullable = false, unique = true)
     private String username;
-    private String password; // Plain text for testing, switch to passwordHash later - use BCryptPasswordEncoder in Spring Security
+
+    @Column(name = "password_hash", nullable = false)
+    private String password; 
+
     private LocalDateTime accountCreatedAt;
     private LocalDateTime lastLogin;
 
@@ -14,12 +24,16 @@ public class User {
     private String connectedToNode; // User needs to connect to Message Service node
     private LocalDateTime lastActiveAt;
 
-    public User(Long userId, String username, String password) {
-        this.userId = userId;
+    // JPA needs default constructor
+    public User() {
+        this.accountCreatedAt = LocalDateTime.now();
+        this.online = false;
+    }
+
+    public User(String username, String password) {
+        this();
         this.username = username;
         this.password = password;
-        this.accountCreatedAt = LocalDateTime.now();
-        this.online = false;  // User is offline until connected
     }
 
     // Getters & Setters
@@ -27,6 +41,7 @@ public class User {
     public void setUserId(Long userId) { this.userId = userId; }
 
     public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
     
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
@@ -38,6 +53,7 @@ public class User {
     public void setConnectedToNode(String connectedToNode) { this.connectedToNode = connectedToNode; } // For distributed routing
 
     public LocalDateTime getAccountCreatedAt() { return accountCreatedAt; } // For when you want to display account info
+    public void setAccountCreatedAt(LocalDateTime accountCreatedAt) { this.accountCreatedAt = accountCreatedAt; }
     
     public LocalDateTime getLastLogin() { return lastLogin; } // Can be used for presence checks
     public void setLastLogin(LocalDateTime lastLogin) { this.lastLogin = lastLogin; }
