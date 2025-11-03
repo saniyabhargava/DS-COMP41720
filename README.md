@@ -29,6 +29,7 @@ A distributed chat system built with **Spring Boot** and **RESTful APIs**, decom
 ---
 
 ##  Repository Structure
+```bash
 .
 ├── README.md
 ├── .gitignore
@@ -39,7 +40,7 @@ A distributed chat system built with **Spring Boot** and **RESTful APIs**, decom
 │ └── user-presence-service/ # Alicja's module
 └── LICENSE
 
-
+```
 ---
 
 ##  Setup
@@ -53,6 +54,7 @@ A distributed chat system built with **Spring Boot** and **RESTful APIs**, decom
 # Clone repository
 git clone https://github.com/saniyabhargava/DS-COMP41720.git
 cd DS-COMP41720
+```
 
 # Build
 mvn clean package -DskipTests
@@ -62,12 +64,13 @@ mvn -pl services/message-service spring-boot:run
 mvn -pl services/chat-gateway spring-boot:run
 mvn -pl services/user-presence-service spring-boot:run
 
-Default Ports
+## Default Ports
 ServicePortDescription
 Chat Gateway8080Entry point
 Message Service8081Message handling
 User & Presence8082User management & presence
-Workflow
+
+## Workflow
 
 Each team member works on their branch:
 
@@ -79,11 +82,11 @@ feat/user-presence
 
 Commit → push → open PR → review → merge to main.
 
-Health Checks
+### Health Checks
 curl http://localhost:8080/health
 curl http://localhost:8081/health
 curl http://localhost:8082/health
 
-License
+# License
 
 This project is for academic use only under University College Dublin coursework module.

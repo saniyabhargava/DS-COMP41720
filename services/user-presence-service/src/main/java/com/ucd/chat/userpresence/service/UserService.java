@@ -1,141 +1,144 @@
 package com.ucd.chat.userpresence.service;
 
+import com.ucd.chat.userpresence.websocket.UserPresenceWebSocketHandler;
 import com.ucd.chat.userpresence.model.User;
+import com.ucd.chat.userpresence.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.context.annotation.Lazy;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicLong;
 
 // Handles logic - what app does in response to frontend requests
+// Includes logic to trigger presence change broadcasts
 @Service
 public class UserService {
-    private final Map<Long, User> users = new HashMap<>(); // Map user to id (in memory-storage), later switch to db
-    private final AtomicLong idGenerator = new AtomicLong(1); // Unique id generation for concurrent requests
+    private final UserRepository userRepository; // JPA repository
+    private final UserPresenceWebSocketHandler webSocketHandler;
+    private final BCryptPasswordEncoder encoder; // Password encoder
 
+    public UserService(UserRepository userRepository, @Lazy UserPresenceWebSocketHandler webSocketHandler,
+            BCryptPasswordEncoder encoder) {
+        this.userRepository = userRepository;
+        this.webSocketHandler = webSocketHandler;
+        this.encoder = encoder;
+    }
 
     // User management
-    public User registerUser(String username, String password) { // Can later add email
+    public User registerUser(String username, String password) {
         // Don't allow registration without a username/password
-        if (username == null || username.trim().isEmpty() ||
-            password == null || password.trim().isEmpty()) {
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
             throw new IllegalArgumentException("Username and password cannot be empty.");
         }
 
         // Check for duplicates
-        for (User existingUser : users.values()) {
-            if (existingUser.getUsername().equalsIgnoreCase(username)) {
-                throw new IllegalArgumentException("Username already exists.");
-            }
+        if (userRepository.findByUsername(username).isPresent()) {
+            throw new IllegalArgumentException("Username already exists.");
         }
 
         // Create new user
-        long newId = idGenerator.getAndIncrement();
-        User newUser = new User(newId, username, password);
-        users.put(newId, newUser);
-        return newUser; // User object
+        User user = new User(username, encoder.encode(password));
+
+        return userRepository.save(user); // Save to db
     }
 
     public User loginUser(String username, String password) {
         // Don't allow login without a username/password
-        if (username == null || username.trim().isEmpty() ||
-            password == null || password.trim().isEmpty()) {
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
             throw new IllegalArgumentException("Username and password cannot be empty.");
         }
 
         // Find user by username & password match
-        for (User user: users.values()) {
-            if (user.getUsername().equalsIgnoreCase(username)) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-                // Don't login a user who's already logged in
-                if (user.isOnline()) {
-                    throw new IllegalStateException("User already logged in.");
-                }
-                
-                // Check password (later switch to passwordHash)
-                if (user.getPassword().equals(password)) {
-                    user.setOnline(true);
-                    user.setLastLogin(LocalDateTime.now());
-                    // Connect to node for message routing
-                    // Node hardcoded for now
-                    user.setConnectedToNode("test-node");
-                    return user;
-                } else {
-                    throw new IllegalArgumentException("Incorrect password.");
-                }
-            }
+        if (!encoder.matches(password, user.getPassword())) {
+            throw new IllegalArgumentException("Incorrect password");
         }
-        throw new IllegalArgumentException("User not found.");
+
+        if (user.isOnline()) {
+            throw new IllegalStateException("User already logged in");
+        }
+
+        user.setOnline(true);
+        user.setLastLogin(LocalDateTime.now());
+        user.setConnectedToNode("test-node"); // Replace with real node logic
+        notifyPresenceChange(user);
+
+        return userRepository.save(user);
     }
 
     public boolean logoutUser(Long userId) {
-        User user = users.get(userId);
-        if (user != null) {
-            user.setOnline(false);
-            user.setConnectedToNode(null);
-            user.setLastActiveAt(LocalDateTime.now());
-            return true;
-        }
-        return false;
+        return userRepository.findById(userId)
+                .map(user -> {
+                    user.setOnline(false);
+                    user.setConnectedToNode(null);
+                    user.setLastActiveAt(LocalDateTime.now());
+                    notifyPresenceChange(user);
+                    userRepository.save(user);
+                    return true;
+                }).orElse(false);
     }
 
-    public User getUserById(Long userId) {
-        return users.get(userId);
+    public User getUserById(Long id) {
+        return userRepository.findById(id).orElse(null);
     }
 
     public User getUserByUsername(String username) {
-        for (User user : users.values()) {
-            if (user.getUsername().equals(username)) {
-                return user;
-            }
-        }
-        return null;
+        return userRepository.findByUsername(username).orElse(null);
     }
 
     // Presence & node tracking
     public boolean setUserOnline(Long userId, String nodeName) {
-        User user = users.get(userId);
-        if (user != null) {
-            user.setOnline(true);
-            user.setConnectedToNode(nodeName);
-            user.setLastActiveAt(LocalDateTime.now());
-            return true;
-        }
-        return false;
+        return userRepository.findById(userId)
+                .map(user -> {
+                    user.setOnline(true);
+                    user.setConnectedToNode(nodeName);
+                    user.setLastActiveAt(LocalDateTime.now());
+                    notifyPresenceChange(user);
+                    userRepository.save(user);
+                    return true;
+                }).orElse(false);
     }
 
-    // Does same job as logoutUser() but is called by Message Service or presence monitor if user disconnects unexpectedly or if a node fails (not when client just logs out)
+    // Does same job as logoutUser() but is called by Message Service or presence
+    // monitor if user disconnects unexpectedly or if a node fails (not when client
+    // just logs out)
     public boolean setUserOffline(Long userId) {
-        User user = users.get(userId);
-        if (user != null) {
-            user.setOnline(false);
-            user.setConnectedToNode(null);
-            user.setLastActiveAt(LocalDateTime.now());
-            return true;
-        }
-        return false;
+        return userRepository.findById(userId)
+                .map(user -> {
+                    user.setOnline(false);
+                    user.setConnectedToNode(null);
+                    user.setLastActiveAt(LocalDateTime.now());
+                    notifyPresenceChange(user);
+                    userRepository.save(user);
+                    return true;
+                }).orElse(false);
     }
 
     public Boolean isUserOnline(Long userId) {
-        User user = users.get(userId);
-        if (user == null) {
-            return null; // User was not found
-        }
-        return user.isOnline();
+        return userRepository.findById(userId)
+                .map(User::isOnline)
+                .orElse(null);
     }
-    
+
     public String getConnectedNode(Long userId) {
-        User user = users.get(userId);
-        return (user != null) ? user.getConnectedToNode() : null;
+        return userRepository.findById(userId)
+                .map(User::getConnectedToNode)
+                .orElse(null);
     }
 
     public boolean updateLastActive(Long userId) {
-        User user = users.get(userId);
-        if (user != null) {
-            user.setLastActiveAt(LocalDateTime.now());
-            return true;
-        }
-        return false;
+        return userRepository.findById(userId)
+                .map(user -> {
+                    user.setLastActiveAt(LocalDateTime.now());
+                    userRepository.save(user);
+                    return true;
+                }).orElse(false);
+    }
+
+    // Helper for broadchasting presence changes
+    private void notifyPresenceChange(User user) {
+        webSocketHandler.broadcastPresenceStatus(user);
     }
 }
