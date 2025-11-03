@@ -20,7 +20,8 @@ public class GatewayService {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
-    // Forward POST requests to User Service
+    // ====== User Service Forwarding ======
+
     public ResponseEntity<String> forwardUserPost(String path, Object payload) {
         try {
             return restTemplate.postForEntity(userServiceUrl + path, payload, String.class);
@@ -30,7 +31,7 @@ public class GatewayService {
             return ResponseEntity.internalServerError().body("Failed to reach user service");
         }
     }
-    // Forward GET requests to User Service
+
     public ResponseEntity<String> forwardUserGet(String path) {
         try {
             String response = restTemplate.getForObject(userServiceUrl + path, String.class);
@@ -42,32 +43,48 @@ public class GatewayService {
             return ResponseEntity.internalServerError().body("Failed to reach user service");
         }
     }
-    ////// for REST send to message service //////
+
+    // ====== Message Sending (Overloaded Methods) ======
+
+    /**
+     * Used by REST controller — checks recipient's online status internally.
+     */
     public ResponseEntity<?> sendMessage(Map<String, Object> body) {
         String recipientId = String.valueOf(body.get("recipientId"));
-        // Presence check
+
+        // Check recipient's online status
         String presenceUrl = userServiceUrl + "/online/" + recipientId;
         Boolean isOnline = restTemplate.getForObject(presenceUrl, Boolean.class);
+        boolean recipientOnline = isOnline != null && isOnline;
 
-        // Annotate status for message-service to persist
-        body.put("status", (isOnline != null && isOnline) ? "SENT" : "STORED_FOR_LATER");
+        // Delegate to the overloaded method
+        return sendMessage(body, recipientOnline);
+    }
 
-        // Forward to message-service
+    /**
+     * Used by WebSocket controller — recipientOnline is already known.
+     */
+    public ResponseEntity<?> sendMessage(Map<String, Object> body, boolean recipientOnline) {
+        // Annotate message status
+        body.put("status", recipientOnline ? "SENT" : "STORED_FOR_LATER");
+
+        // Forward to message-service for persistence
         String url = messageServiceUrl + "/send";
         ResponseEntity<Map> response = restTemplate.postForEntity(url, body, Map.class);
 
         return ResponseEntity.status(response.getStatusCode()).body(response.getBody());
     }
 
-///////// for websocket ///////////
+    // ====== User Checks ======
+
     public boolean isUserOnline(String userId) {
-    try {
-        String url = userServiceUrl + "/online/" + userId;
-        Boolean online = restTemplate.getForObject(url, Boolean.class);
-        return online != null && online;
-    } catch (Exception e) {
-        return false;
-    }
+        try {
+            String url = userServiceUrl + "/online/" + userId;
+            Boolean online = restTemplate.getForObject(url, Boolean.class);
+            return online != null && online;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public boolean doesUserExist(String userId) {
@@ -79,33 +96,4 @@ public class GatewayService {
             return false;
         }
     }
-
-    public Map<String, Object> forwardMessageToMessageService(Map<String, Object> message) {
-        try {
-            // Step 1: Check if recipient is online
-            String recipientId = String.valueOf(message.get("recipientId"));
-            String presenceUrl = userServiceUrl + "/online/" + recipientId;
-            Boolean isOnline = restTemplate.getForObject(presenceUrl, Boolean.class);
-
-            // Step 2: Annotate status
-            message.put("status", (isOnline != null && isOnline) ? "SENT" : "STORED_FOR_LATER");
-
-            // Step 3: Forward to message service
-            String url = messageServiceUrl + "/send";
-            ResponseEntity<Map> response = restTemplate.postForEntity(url, message, Map.class);
-
-            return response.getBody() != null ? response.getBody() : Map.of();
-        } catch (HttpClientErrorException | HttpServerErrorException ex) {
-            return Map.of(
-                "status", ex.getStatusCode().value(),
-                "error", ex.getResponseBodyAsString()
-            );
-        } catch (Exception e) {
-            e.printStackTrace();
-            return Map.of("error", "Failed to reach message service");
-        }
-    }
-
 }
-
-
