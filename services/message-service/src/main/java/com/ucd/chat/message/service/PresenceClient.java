@@ -16,7 +16,7 @@ public class PresenceClient {
         try {
             return http.getForObject(userUrl + "/users/online", List.class);
         } catch (Exception e) {
-            System.out.println("⚠️  Presence service unreachable: " + e.getMessage());
+            System.out.println("Presence service unreachable: " + e.getMessage());
             return Collections.emptyList();
         }
     }
