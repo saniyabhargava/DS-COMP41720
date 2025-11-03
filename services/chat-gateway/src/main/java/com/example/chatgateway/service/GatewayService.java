@@ -1,5 +1,6 @@
 package com.example.chatgateway.service;
 
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -96,4 +97,15 @@ public class GatewayService {
             return false;
         }
     }
+    /// use OUTBOX endpoint
+    public List<Map<String, Object>> fetchPendingMessages(String userId) {
+    try {
+        String url = messageServiceUrl + "/outbox?recipientId=" + userId;
+        ResponseEntity<List> response = restTemplate.getForEntity(url, List.class);
+        return response.getBody() != null ? response.getBody() : List.of();
+    } catch (Exception e) {
+        e.printStackTrace();
+        return List.of();
+    }
+}
 }
