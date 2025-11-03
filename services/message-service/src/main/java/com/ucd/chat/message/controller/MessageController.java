@@ -1,6 +1,6 @@
 package com.ucd.chat.message.controller;
 
-import com.ucd.chat.message.service.PresenceClient;
+import com.ucd.chat.message.service.PresenceSubscriber;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,13 +12,13 @@ import java.util.stream.Collectors;
 @RestController
 public class MessageController {
 
-    private final PresenceClient presence;
+    private final PresenceSubscriber presence;
 
     // simple in-memory outbox for recipients who are offline
     private final List<Map<String, Object>> outbox =
             Collections.synchronizedList(new ArrayList<>());
 
-    public MessageController(PresenceClient presence) {
+    public MessageController(PresenceSubscriber presence) {
         this.presence = presence;
     }
 
@@ -40,7 +40,7 @@ public class MessageController {
                     "error", "VALIDATION_ERROR",
                     "missing", missing
             );
-            System.out.println("❌ /messages validation failed: " + body);
+            System.out.println(" /messages validation failed: " + body);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
         }
 
@@ -57,7 +57,7 @@ public class MessageController {
                     "message", in,
                     "ts", Instant.now().toString()
             );
-            System.out.println("⚠️  Presence unavailable; storing later by default: " + body);
+            System.out.println(" Presence unavailable; storing later by default: " + body);
             outbox.add(appendTs(in));
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
         }
