@@ -1,9 +1,6 @@
 package com.example.chatgateway.controller;
 
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,30 +25,9 @@ public class GatewayController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody Map<String, Object> payload) {
-        // 1) Forward login to User Service
-        ResponseEntity<String> loginResp = gatewayService.forwardUserPost("/login", payload);
-
-        if (!loginResp.getStatusCode().is2xxSuccessful()) {
-            return loginResp; // login failed, return immediately
-        }
-
-        // 2) Extract userId (from payload or login response)
-        String userId = String.valueOf(payload.get("userId"));
-
-        // 3) Fetch pending messages from Message Service
-        List<Map<String, Object>> pendingMessages = gatewayService.fetchPendingMessages(userId);
-
-        // 4) Build response using Optional to include only non-empty list
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("login", loginResp.getBody());
-
-        Optional.of(pendingMessages)
-                .filter(list -> !list.isEmpty())
-                .ifPresent(list -> result.put("pendingMessages", list));
-
-        return ResponseEntity.ok(result);
-    }   
+    public ResponseEntity<String> login(@RequestBody Object payload) {
+        return gatewayService.forwardUserPost("/login", payload);
+    }
 
     @PostMapping("/logout/{id}")
     public ResponseEntity<String> logout(@PathVariable("id") Long id) {
