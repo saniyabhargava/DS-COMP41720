@@ -27,8 +27,8 @@ public class PresenceSubscriber {
     private final WebSocketClient client = new StandardWebSocketClient();
     private final ObjectMapper mapper = new ObjectMapper();
 
-    // User Service WebSocket URL
-    private final String wsUrl = "ws://localhost:8081/ws"; // adjust if needed
+    // User Service WebSocket URL (must match UserService config)
+    private final String wsUrl = "ws://localhost:8082/ws/presence";
 
     public PresenceSubscriber(GatewayService gatewayService,
                               SimpMessagingTemplate messagingTemplate) {
@@ -36,64 +36,66 @@ public class PresenceSubscriber {
         this.messagingTemplate = messagingTemplate;
     }
 
-    @PostConstruct
-    public void connect() {
-        doConnect();
-    }
+@PostConstruct
+public void connect() {
+    doConnect();
+}
 
-    private void doConnect() {
-        try {
-            client.doHandshake(new WebSocketHandler() {
+private void doConnect() {
+    try {
+        client.execute(new WebSocketHandler() {
 
-                @Override
-                public void afterConnectionEstablished(WebSocketSession session) {
-                    System.out.println("[PresenceSubscriber] Connected to UserService WS");
-                }
+            @Override
+            public void afterConnectionEstablished(WebSocketSession session) {
+                System.out.println("[PresenceSubscriber] Connected to UserService WS");
+            }
 
-                @Override
-                public void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception {
-                    Map<String, Object> event = mapper.readValue(message.getPayload().toString(), Map.class);
+            @Override
+            public void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception {
+                Map<String, Object> event = mapper.readValue(message.getPayload().toString(), Map.class);
 
-                    String status = (String) event.get("status");
-                    String userId = String.valueOf(event.get("userId"));
+                String status = (String) event.get("status");
+                String userId = String.valueOf(event.get("userId"));
 
-                    if ("online".equalsIgnoreCase(status)) {
-                        System.out.println("[PresenceSubscriber] User online: " + userId);
+                if ("online".equalsIgnoreCase(status)) {
+                    System.out.println("[PresenceSubscriber] User online: " + userId);
 
-                        // fetch pending messages
-                        List<Map<String, Object>> pending = gatewayService.fetchPendingMessages(userId);
+                    // fetch pending messages from gateway
+                    List<Map<String, Object>> pending = gatewayService.fetchPendingMessages(userId);
 
-                        if (!pending.isEmpty()) {
-                            System.out.println("[PresenceSubscriber] Sending " + pending.size() + " pending messages to user " + userId);
+                    if (!pending.isEmpty()) {
+                        System.out.println("[PresenceSubscriber] Sending " + pending.size() + " pending messages to user " + userId);
 
-                            // push each message via WebSocket
-                            pending.forEach(msg ->
-                                    messagingTemplate.convertAndSend("/queue/messages-" + userId, msg)
-                            );
-                        }
+                        // push each message via WebSocket
+                        pending.forEach(msg ->
+                                messagingTemplate.convertAndSend("/queue/messages-" + userId, msg)
+                        );
                     }
                 }
+            }
 
-                @Override
-                public void handleTransportError(WebSocketSession session, Throwable exception) {
-                    System.out.println("[PresenceSubscriber] Transport error: " + exception.getMessage());
-                }
+            @Override
+            public void handleTransportError(WebSocketSession session, Throwable exception) {
+                System.out.println("[PresenceSubscriber] Transport error: " + exception.getMessage());
+            }
 
-                @Override
-                public void afterConnectionClosed(WebSocketSession session, CloseStatus closeStatus) {
-                    System.out.println("[PresenceSubscriber] WS closed. Reconnecting in 3s...");
-                    Executors.newSingleThreadScheduledExecutor()
-                            .schedule(PresenceSubscriber.this::doConnect, 3, TimeUnit.SECONDS);
-                }
+            @Override
+            public void afterConnectionClosed(WebSocketSession session, CloseStatus closeStatus) {
+                System.out.println("[PresenceSubscriber] WS closed. Reconnecting in 3s...");
+                Executors.newSingleThreadScheduledExecutor()
+                        .schedule(PresenceSubscriber.this::doConnect, 3, TimeUnit.SECONDS);
+            }
 
-                @Override
-                public boolean supportsPartialMessages() {
-                    return false;
-                }
-            }, wsUrl).get();
-        } catch (Exception e) {
-            System.out.println("[PresenceSubscriber] Connect failed, retrying in 3s: " + e.getMessage());
-            Executors.newSingleThreadScheduledExecutor().schedule(this::doConnect, 3, TimeUnit.SECONDS);
-        }
+            @Override
+            public boolean supportsPartialMessages() {
+                return false;
+            }
+        }, wsUrl).get(); // <-- replaced doHandshake with execute()
+    } catch (Exception e) {
+        System.out.println("[PresenceSubscriber] Connect failed, retrying in 3s: " + e.getMessage());
+        Executors.newSingleThreadScheduledExecutor()
+                .schedule(this::doConnect, 3, TimeUnit.SECONDS);
     }
 }
+}
+
