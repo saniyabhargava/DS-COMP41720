@@ -40,7 +40,7 @@ function connectWS() {
 
     stompClient.connect({}, function(frame) {
         console.log('Connected: ' + frame);
-        // add if sendID is valid, go ahead but if not valid, alert tah
+
         // Subscribe to incoming messages
         stompClient.subscribe(`/queue/messages-${senderId}`, function(msg) {
             const m = JSON.parse(msg.body);
@@ -49,14 +49,29 @@ function connectWS() {
             document.getElementById("messages").appendChild(li);
         });
 
-        // Subscribe to ack/error queue
+        // Subscribe to ACK / error / log queue
         stompClient.subscribe(`/queue/ack-${senderId}`, function(msg) {
             const li = document.createElement("li");
-            li.textContent = "ACK/Error: " + msg.body;
-            document.getElementById("acks").appendChild(li);
+            try {
+                const data = JSON.parse(msg.body);
+                if (data.error) {
+                    li.textContent = `Error: ${data.error}`;
+                    document.getElementById("acks").appendChild(li);
+                } else if (data.log) {
+                    li.textContent = `Log: ${data.log}`;
+                    document.getElementById("logs").appendChild(li);
+                } else if (data.status) {
+                    li.textContent = `ACK: message status=${data.status}`;
+                    document.getElementById("acks").appendChild(li);
+                } else {
+                    li.textContent = `Info: ${msg.body}`;
+                    document.getElementById("logs").appendChild(li);
+                }
+            } catch (e) {
+                li.textContent = `Raw: ${msg.body}`;
+                document.getElementById("logs").appendChild(li);
+            }
         });
-
-        alert("Connected and subscribed for user " + senderId);
     });
 }
 
