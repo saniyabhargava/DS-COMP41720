@@ -1,39 +1,45 @@
 package com.ucd.chat.message.service;
 
 import com.ucd.chat.message.model.Message;
+import org.slf4j.Logger; import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class MessageService {
-    private final Map<String, List<Message>> store = new ConcurrentHashMap<>();
-    private final AtomicLong seq = new AtomicLong(1000);
+    private static final Logger log = LoggerFactory.getLogger(MessageService.class);
+    private final InMemoryQueue queue;
 
-<<<<<<< Updated upstream
-    public Message save(String chatId, String senderId, String recipientId, String text, String status) {
-        String id = "m-" + seq.incrementAndGet();
-        Message msg = new Message(id, chatId, senderId, recipientId, text, status, Instant.now());
-        store.computeIfAbsent(chatId, k -> new ArrayList<>()).add(msg);
-        return msg;
-    }
-=======
-  public MessageService() {
-    store.putIfAbsent("c1", new ArrayList<>(List.of(
-      new Message("m-100", "c1", "u-alice", "hello 👋", Instant.now().minusSeconds(120)),
-      new Message("m-101", "c1", "u-bob", "hey!", Instant.now().minusSeconds(60))
-    )));
-  }
->>>>>>> Stashed changes
+    public MessageService(InMemoryQueue queue) { this.queue = queue; }
 
-    public List<Message> history(String chatId) {
-        return new ArrayList<>(store.getOrDefault(chatId, List.of()));
+    public void accept(Message m) {
+        queue.enqueue(m);
+        log.info("Accepted message sender={} -> receiver={} content={}", m.getSender(), m.getReceiver(), m.getContent());
     }
 
-    public Map<String, List<Message>> all() {
-        return store;
+    public List<Message> drainFor(String user) {
+        List<Message> list = queue.drain(user);
+        log.info("Drained {} pending for {}", list.size(), user);
+        return list;
+    }
+
+    // tolerant mapping for whatever the gateway sends
+    public static Message fromFlexibleBody(Map<String, Object> body) {
+        String sender   = first(body, "sender","from","senderId","fromId","source");
+        String receiver = first(body, "receiver","to","receiverId","toId","target");
+        String content  = first(body, "content","message","text","body");
+        return new Message(sender, receiver, content);
+    }
+    private static String first(Map<String,Object> b, String... keys) {
+        for (String k : keys) {
+            Object v = b.get(k);
+            if (v != null) {
+                String s = String.valueOf(v).trim();
+                if (!s.isEmpty()) return s;
+            }
+        }
+        return null;
     }
 }
