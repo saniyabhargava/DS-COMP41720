@@ -28,6 +28,10 @@ public class GatewayWebSocketController {
         String senderId = String.valueOf(message.get("senderId"));
         String recipientId = String.valueOf(message.get("recipientId"));
 
+        // Send log to frontend
+        messagingTemplate.convertAndSend("/queue/ack-" + senderId,
+                Map.of("log", "Received WS message: " + message));
+
         // Check sender exists and is online
         if (!gatewayService.doesUserExist(senderId) || !gatewayService.isUserOnline(senderId)) {
             System.out.println("Sender not online or does not exist: " + senderId);
@@ -36,22 +40,32 @@ public class GatewayWebSocketController {
             return;
         }
 
-        // Check recipient status
+        // Check recipient status via ws
         boolean recipientOnline = gatewayService.isUserOnline(recipientId);
         message.put("status", recipientOnline ? "SENT" : "STORED_FOR_LATER");
         System.out.println("Recipient online: " + recipientOnline);
 
-        // Forward message to Message Service (always)
-        Map<String, Object> saved = gatewayService.forwardMessageToMessageService(message);
-        System.out.println("Saved to message service: " + saved);
+        // Send recipient status log
+        messagingTemplate.convertAndSend("/queue/ack-" + senderId,
+                Map.of("log", "Recipient online: " + recipientOnline));
 
-        // Push to recipient if online
+        // Always forward via REST to Message Service for persistence
+        // even the WS send the real time message, it is good to send the message to database for history
+        var response = gatewayService.sendMessage(message, recipientOnline);
+        System.out.println("Message stored/forwarded via REST: " + response.getBody());
+
+        // Send message storage log to frontend
+        messagingTemplate.convertAndSend("/queue/ack-" + senderId,
+                Map.of("log", "Message stored/forwarded via REST: " + response.getBody()));
+
+
+        // Push message via WebSocket if recipient is online
         if (recipientOnline) {
-            messagingTemplate.convertAndSend("/queue/messages-" + recipientId, saved);
+            messagingTemplate.convertAndSend("/queue/messages-" + recipientId, response.getBody());
         }
 
         // Always send ACK to sender
-        messagingTemplate.convertAndSend("/queue/ack-" + senderId, saved);
+        messagingTemplate.convertAndSend("/queue/ack-" + senderId, response.getBody());
     }
 
 }
