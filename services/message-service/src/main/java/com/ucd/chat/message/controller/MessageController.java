@@ -1,13 +1,21 @@
 package com.ucd.chat.message.controller;
 
+import java.util.List;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+ import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.ucd.chat.message.model.Message;
 import com.ucd.chat.message.service.MessageService;
 import com.ucd.chat.message.ws.MessageWebSocketHandler;
-import org.slf4j.Logger; import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.*;
 
 @RestController
 @RequestMapping("/api/message")
@@ -31,7 +39,6 @@ public class MessageController {
         ws.pushDeliver(m);      // real-time path
         return ResponseEntity.accepted().build();
     }
-
     // Gateway drains queued messages on login.
     @GetMapping("/pending")
     public List<Message> pending(@RequestParam("user") String user) {

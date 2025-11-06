@@ -1,13 +1,14 @@
 package com.ucd.chat.userpresence.service;
 
-import com.ucd.chat.userpresence.websocket.UserPresenceWebSocketHandler;
+import java.time.LocalDateTime;
+
+import org.springframework.context.annotation.Lazy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+
 import com.ucd.chat.userpresence.model.User;
 import com.ucd.chat.userpresence.repository.UserRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.context.annotation.Lazy;
-
-import java.time.LocalDateTime;
+import com.ucd.chat.userpresence.websocket.UserPresenceWebSocketHandler;
 
 // Handles logic - what app does in response to frontend requests
 // Includes logic to trigger presence change broadcasts
@@ -95,8 +96,9 @@ public class UserService {
                     user.setOnline(true);
                     user.setConnectedToNode(nodeName);
                     user.setLastActiveAt(LocalDateTime.now());
-                    notifyPresenceChange(user);
-                    userRepository.save(user);
+                    /// PHIRADA SWAP THE TWO LINES FOR SUBSCRIBING USER SERVICE
+                    userRepository.save(user);  //
+                    notifyPresenceChange(user); //
                     return true;
                 }).orElse(false);
     }

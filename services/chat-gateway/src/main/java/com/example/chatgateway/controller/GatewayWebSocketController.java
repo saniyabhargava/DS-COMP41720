@@ -23,49 +23,41 @@ public class GatewayWebSocketController {
 
     @MessageMapping("/sendMessage")
     public void sendMessage(@Payload Map<String, Object> message) {
-        System.out.println("Received WS message: " + message);
-
         String senderId = String.valueOf(message.get("senderId"));
         String recipientId = String.valueOf(message.get("recipientId"));
 
-        // Send log to frontend
+        // ACK log
         messagingTemplate.convertAndSend("/queue/ack-" + senderId,
                 Map.of("log", "Received WS message: " + message));
 
-        // Check sender exists and is online
         if (!gatewayService.doesUserExist(senderId) || !gatewayService.isUserOnline(senderId)) {
-            System.out.println("Sender not online or does not exist: " + senderId);
             messagingTemplate.convertAndSend("/queue/errors-" + senderId,
                     Map.of("error", "Sender not logged in or does not exist"));
             return;
         }
 
-        // Check recipient status via ws
         boolean recipientOnline = gatewayService.isUserOnline(recipientId);
         message.put("status", recipientOnline ? "SENT" : "STORED_FOR_LATER");
-        System.out.println("Recipient online: " + recipientOnline);
 
-        // Send recipient status log
-        messagingTemplate.convertAndSend("/queue/ack-" + senderId,
-                Map.of("log", "Recipient online: " + recipientOnline));
-
-        // Always forward via REST to Message Service for persistence
-        // even the WS send the real time message, it is good to send the message to database for history
+        // Forward via REST for persistence
         var response = gatewayService.sendMessage(message, recipientOnline);
-        System.out.println("Message stored/forwarded via REST: " + response.getBody());
 
-        // Send message storage log to frontend
         messagingTemplate.convertAndSend("/queue/ack-" + senderId,
                 Map.of("log", "Message stored/forwarded via REST: " + response.getBody()));
 
+        // Build WS payload
+        Map<String,Object> wsPayload = Map.of(
+            "sender", senderId,
+            "content", message.get("message"),
+            "status", message.get("status")
+        );
 
-        // Push message via WebSocket if recipient is online
+        // Send to recipient if online
         if (recipientOnline) {
-            messagingTemplate.convertAndSend("/queue/messages-" + recipientId, response.getBody());
+            messagingTemplate.convertAndSend("/queue/messages-" + recipientId, wsPayload);
         }
 
-        // Always send ACK to sender
-        messagingTemplate.convertAndSend("/queue/ack-" + senderId, response.getBody());
+        // Send payload to sender (so they see the correct status)
+        messagingTemplate.convertAndSend("/queue/ack-" + senderId, wsPayload);
     }
-
 }

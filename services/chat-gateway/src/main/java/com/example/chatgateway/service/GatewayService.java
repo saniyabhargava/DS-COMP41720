@@ -1,5 +1,6 @@
 package com.example.chatgateway.service;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -66,15 +67,31 @@ public class GatewayService {
      * Used by WebSocket controller — recipientOnline is already known.
      */
     public ResponseEntity<?> sendMessage(Map<String, Object> body, boolean recipientOnline) {
-        // Annotate message status
-        body.put("status", recipientOnline ? "SENT" : "STORED_FOR_LATER");
+        // Build payload to send to message service
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("senderId", body.get("senderId"));
+        payload.put("receiverId", body.get("recipientId"));
+        payload.put("message", body.get("message"));
+        payload.put("status", recipientOnline ? "SENT" : "STORED_FOR_LATER"); // <-- set status correctly
 
-        // Forward to message-service for persistence
-        String url = messageServiceUrl + "/send";
-        ResponseEntity<Map> response = restTemplate.postForEntity(url, body, Map.class);
+        String url = messageServiceUrl + "/messages"; // Make sure baseUrl ends with /api/message
 
-        return ResponseEntity.status(response.getStatusCode()).body(response.getBody());
+        try {
+            ResponseEntity<Map> response = restTemplate.postForEntity(url, payload, Map.class);
+            Map<String, Object> respBody = response.getBody();
+            if (respBody == null) respBody = Map.of("status", "ok");
+            return ResponseEntity.status(response.getStatusCode()).body(respBody);
+        } catch (HttpClientErrorException | HttpServerErrorException ex) {
+            return ResponseEntity.status(ex.getStatusCode())
+                                .body(Map.of("error", ex.getResponseBodyAsString()));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError()
+                                .body(Map.of("error", "Failed to send message"));
+        }
     }
+
+
 
     // ====== User Checks ======
 
@@ -97,15 +114,16 @@ public class GatewayService {
             return false;
         }
     }
-    /// use OUTBOX endpoint
+    /// use pending endpoint
     public List<Map<String, Object>> fetchPendingMessages(String userId) {
-    try {
-        String url = messageServiceUrl + "/outbox?recipientId=" + userId;
-        ResponseEntity<List> response = restTemplate.getForEntity(url, List.class);
-        return response.getBody() != null ? response.getBody() : List.of();
-    } catch (Exception e) {
-        e.printStackTrace();
-        return List.of();
+        try {
+            // Match the Message Service endpoint
+            String url = messageServiceUrl + "/pending?user=" + userId;
+            ResponseEntity<List> response = restTemplate.getForEntity(url, List.class);
+            return response.getBody() != null ? response.getBody() : List.of();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return List.of();
+        }
     }
-}
 }

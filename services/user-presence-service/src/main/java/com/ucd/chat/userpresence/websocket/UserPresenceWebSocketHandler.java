@@ -1,15 +1,16 @@
 package com.ucd.chat.userpresence.websocket;
 
-import com.ucd.chat.userpresence.model.User;
+import java.io.IOException;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.springframework.stereotype.Component;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
-import org.springframework.web.socket.CloseStatus;
 
-import java.io.IOException;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap; // Thread-safe, multiple clients can safely connect/disconnect at same time
+import com.ucd.chat.userpresence.model.User; // Thread-safe, multiple clients can safely connect/disconnect at same time
 
 // Core of real-time communication in user presence service
 // Handles all active WebSocket sessions (open/close events)
@@ -45,7 +46,9 @@ public class UserPresenceWebSocketHandler extends TextWebSocketHandler {
             user.isOnline() ? "online" : "offline",
             user.getLastActiveAt()
         );
-
+        //PHIRADA ADDED THIS FOR TROUBLESHOOOTING IN HER TERMINAL
+        System.out.println("[UserPresenceWebSocketHandler] Broadcasting to " + activeSessions.size() + " sessions: " + message);
+        
         // Send message to every WebSocket client
         activeSessions.forEach(session -> {
             try {

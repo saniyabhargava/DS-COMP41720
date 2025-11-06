@@ -7,10 +7,11 @@ public class Message {
     private String receiver;
     private String content;
     private Instant createdAt = Instant.now();
+    private String status; 
 
     public Message() {}
-    public Message(String sender, String receiver, String content) {
-        this.sender = sender; this.receiver = receiver; this.content = content;
+    public Message(String sender, String receiver, String content, String status) {
+        this.sender = sender; this.receiver = receiver; this.content = content; this.status = status;
     }
 
     public String getSender() { return sender; }
@@ -21,4 +22,6 @@ public class Message {
     public void setContent(String content) { this.content = content; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 }
