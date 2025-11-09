@@ -1,0 +1,35 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: chat-postgres
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: messages_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # optional: create extra DB for presence so it can also use this same container
+      - ./init-multi-db.sql:/docker-entrypoint-initdb.d/01-init.sql
+
+  message-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: message-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      # if you want to override via env instead of profile file:
+      # SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/messages_db
+      # SPRING_DATASOURCE_USERNAME: postgres
+      # SPRING_DATASOURCE_PASSWORD: postgres
+    ports:
+      - "8081:8081"
+    depends_on:
+      - postgres
+
+volumes:
+  pgdata:
