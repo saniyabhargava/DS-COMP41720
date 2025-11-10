@@ -1,72 +1,77 @@
 package com.ucd.chat.message.controller;
 
 import com.ucd.chat.message.model.Message;
-import com.ucd.chat.message.service.MessageService;  // <-- important import
-import org.springframework.http.MediaType;
+import com.ucd.chat.message.persistence.MessageEntity;
+import com.ucd.chat.message.service.MessageService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.List;
+import java.util.Map;
 
+/**
+ * REST API for the message-service.
+ * NOTE: we intentionally do NOT expose /health here to avoid a mapping clash
+ * with HealthController (which already maps /api/message/health).
+ */
 @RestController
-@RequestMapping(path = "/api/message", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping("/api/message")
 public class MessageController {
-    private final MessageService messageService;
 
-    public MessageController(MessageService messageService) {
-        this.messageService = messageService;
+    private final MessageService service;
+
+    public MessageController(MessageService service) {
+        this.service = service;
     }
 
-    @PostMapping(path = "/send", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public Map<String, Object> send(@RequestBody Map<String, Object> body) {
-        String senderId = String.valueOf(body.get("senderId"));
-        String recipientId = String.valueOf(body.get("recipientId"));
-        String text = String.valueOf(body.get("message"));
-        String status = String.valueOf(body.getOrDefault("status", "STORED_FOR_LATER"));
-
-        String chatId = (senderId.compareTo(recipientId) < 0)
-                ? senderId + "-" + recipientId
-                : recipientId + "-" + senderId;
-
-        Message saved = messageService.save(chatId, senderId, recipientId, text, status);
-        return Map.of(
-                "messageId", saved.getMessageId(),
-                "chatId", saved.getChatId(),
-                "senderId", saved.getSenderId(),
-                "recipientId", saved.getRecipientId(),
-                "message", saved.getText(),
-                "status", saved.getStatus()
-        );
+    /**
+     * Create a message.
+     * If delivered=false (default), it is queued in DB for later delivery.
+     * If delivered=true, we still persist it but mark as already delivered.
+     */
+    @PostMapping("/messages")
+    public ResponseEntity<MessageEntity> createMessage(
+            @RequestBody Message body,
+            @RequestParam(name = "delivered", defaultValue = "false") boolean delivered
+    ) {
+        MessageEntity saved = service.createMessage(body, delivered);
+        return ResponseEntity.ok(saved);
     }
 
-    @GetMapping("/history/{chatId}")
-    public ResponseEntity<?> historyByChatId(@PathVariable String chatId) {
-        try {
-            return ResponseEntity.ok(messageService.history(chatId));
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body(Map.of("error", e.getMessage()));
-        }
+    /**
+     * List all pending (undelivered) messages for a receiver.
+     * Example: GET /api/message/pending?user=bob
+     */
+    @GetMapping("/pending")
+    public ResponseEntity<List<MessageEntity>> getPending(@RequestParam("user") String user) {
+        return ResponseEntity.ok(service.getPending(user));
     }
 
-    @GetMapping("/history/byUsers/{u1}/{u2}")
-    public ResponseEntity<?> historyByUsers(@PathVariable String u1, @PathVariable String u2) {
-        try {
-            String chatId = (u1.compareTo(u2) < 0) ? u1 + "-" + u2 : u2 + "-" + u1;
-            return ResponseEntity.ok(messageService.history(chatId));
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body(Map.of("error", e.getMessage()));
-        }
+    /**
+     * Mark all pending messages for a receiver as delivered=true.
+     * This simulates "user came online and we drained the queue".
+     * Returns the number of rows updated.
+     */
+    @PostMapping("/deliverPending")
+    public ResponseEntity<Map<String, Integer>> deliverPending(@RequestParam("user") String user) {
+        int updated = service.deliverPending(user);
+        return ResponseEntity.ok(Map.of("deliveredCount", updated));
     }
 
-    @GetMapping("/history")
-    public ResponseEntity<?> all() {
-        try {
-            Map<String, List<Message>> all = messageService.all();
-            List<Message> flat = all.values().stream().flatMap(List::stream).collect(Collectors.toList());
-            return ResponseEntity.ok(Map.of("byChat", all, "flat", flat));
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body(Map.of("error", e.getMessage()));
-        }
+    /**
+     * Mark a single message as read=true and set readAt now.
+     * Example: POST /api/message/messages/123/read
+     */
+    @PostMapping("/messages/{id}/read")
+    public ResponseEntity<MessageEntity> markRead(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(service.markRead(id));
+    }
+
+    /**
+     * (handy for tests) Fetch one message by id.
+     */
+    @GetMapping("/messages/{id}")
+    public ResponseEntity<MessageEntity> getOne(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(service.getById(id));
     }
 }

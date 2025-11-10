@@ -23,35 +23,41 @@ public class GatewayWebSocketController {
 
     @MessageMapping("/sendMessage")
     public void sendMessage(@Payload Map<String, Object> message) {
-        System.out.println("Received WS message: " + message);
-
         String senderId = String.valueOf(message.get("senderId"));
         String recipientId = String.valueOf(message.get("recipientId"));
 
-        // Check sender exists and is online
+        // ACK log
+        messagingTemplate.convertAndSend("/queue/ack-" + senderId,
+                Map.of("log", "Received WS message: " + message));
+
         if (!gatewayService.doesUserExist(senderId) || !gatewayService.isUserOnline(senderId)) {
-            System.out.println("Sender not online or does not exist: " + senderId);
             messagingTemplate.convertAndSend("/queue/errors-" + senderId,
                     Map.of("error", "Sender not logged in or does not exist"));
             return;
         }
 
-        // Check recipient status
         boolean recipientOnline = gatewayService.isUserOnline(recipientId);
         message.put("status", recipientOnline ? "SENT" : "STORED_FOR_LATER");
-        System.out.println("Recipient online: " + recipientOnline);
 
-        // Forward message to Message Service (always)
-        Map<String, Object> saved = gatewayService.forwardMessageToMessageService(message);
-        System.out.println("Saved to message service: " + saved);
+        // Forward via REST for persistence
+        var response = gatewayService.sendMessage(message, recipientOnline);
 
-        // Push to recipient if online
+        messagingTemplate.convertAndSend("/queue/ack-" + senderId,
+                Map.of("log", "Message stored/forwarded via REST: " + response.getBody()));
+
+        // Build WS payload
+        Map<String,Object> wsPayload = Map.of(
+            "sender", senderId,
+            "content", message.get("message"),
+            "status", message.get("status")
+        );
+
+        // Send to recipient if online
         if (recipientOnline) {
-            messagingTemplate.convertAndSend("/queue/messages-" + recipientId, saved);
+            messagingTemplate.convertAndSend("/queue/messages-" + recipientId, wsPayload);
         }
 
-        // Always send ACK to sender
-        messagingTemplate.convertAndSend("/queue/ack-" + senderId, saved);
+        // Send payload to sender (so they see the correct status)
+        messagingTemplate.convertAndSend("/queue/ack-" + senderId, wsPayload);
     }
-
 }
