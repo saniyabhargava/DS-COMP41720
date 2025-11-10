@@ -1,0 +1,74 @@
+# Build entire chat system: docker compose up --build
+# Later, to start container without re-building: docker-compose up
+
+
+version: "3.8"
+services:
+  # chat-gateway:
+  #   build: 
+  #   container_name: gateway
+  #   ports:
+  #     - "8080:8080"
+  #   # Ensure other two containers run before gateway container
+  #   depends_on:
+  #     - user-presence-service
+  #     - message-service
+  #   environment:
+  #     - USER_PRESENCE_SERVICE_URL=http://user-presence-service:8082
+  #     - MESSAGE_SERVICE_URL=http://message-service:8081
+
+  user-presence-service:
+    build: ./user-presence-service
+    container_name: userpresence
+    ports:
+      - "8082:8082"
+    depends_on:
+      - userdb
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://userdb:5433/chat_system_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=x
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - SPRING_JPA_SHOW_SQL=true
+      - SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL=true
+  
+  userdb:
+    image: postgres:16
+    container_name: userdb
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=x
+      - POSTGRES_DB=chat_system_db
+    ports:
+      - "5433:5432" # 5433 is port used locally, Postgres inside container always listens on 5432 by default so have to map host to container
+    # Store potgres db files
+    volumes:
+      - user_data:/var/lib/postgresql/data
+
+  # message-service:
+  #   build:
+  #   container_name: message
+  #   ports:
+  #     - "8081:8081"
+  #   depends_on:
+  #     - messagedb
+  #   environment:
+  #     - SPRING_DATASOURCE_URL=
+  #     - SPRING_DATASOURCE_USERNAME=
+  #     - SPRING_DATASOURCE_PASSWORD=
+  
+  # messagedb:
+  #   image: postgres:
+  #   container_name: messagedb
+  #   environment:
+  #     - POSTGRES_USER=
+  #     - POSTGRES_PASSWORD=
+  #     - POSTGRES_DB=
+  #   ports:
+  #     - "5434:5432"
+  #   volumes:
+  #     - message_data:/var/lib/postgresql/data
+
+volumes:
+  user_data:
+  # message_data:
