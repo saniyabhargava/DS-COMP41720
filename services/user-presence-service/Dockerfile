@@ -11,19 +11,20 @@ FROM maven:3.9.5-eclipse-temurin-17 AS builder
 WORKDIR /app
 
 # Copy root parent POM
-COPY pom.xml ./pom.xml
+COPY pom.xml .
 
-# Copy service-specific POM
+# Copy all module POMs
+COPY services/chat-gateway/pom.xml ./services/chat-gateway/pom.xml
+COPY services/message-service/pom.xml ./services/message-service/pom.xml
 COPY services/user-presence-service/pom.xml ./services/user-presence-service/pom.xml
 
-# Download dependencies
-RUN mvn -f services/user-presence-service/pom.xml dependency:go-offline -B
-
-# Copy source code
+# Copy all source code
+COPY services/chat-gateway/src ./services/chat-gateway/src
+COPY services/message-service/src ./services/message-service/src
 COPY services/user-presence-service/src ./services/user-presence-service/src
 
-# Build the service jar
-RUN mvn -f services/user-presence-service/pom.xml clean package -DskipTests
+# Build the multi-module Maven project
+RUN mvn clean package -DskipTests
 
 # Run
 FROM eclipse-temurin:17-jdk
