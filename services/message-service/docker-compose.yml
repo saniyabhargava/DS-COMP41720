@@ -1,34 +1,37 @@
-version: "3.9"
-
 services:
   postgres:
     image: postgres:16
     container_name: chat-postgres
     environment:
-      POSTGRES_PASSWORD: postgres
       POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
       POSTGRES_DB: messages_db
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./init-multi-db.sql:/docker-entrypoint-initdb.d/01-init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d messages_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   message-service:
+    container_name: message-service
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: message-service
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      # if you want to override via env instead of profile file:
-      # SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/messages_db
-      # SPRING_DATASOURCE_USERNAME: postgres
-      # SPRING_DATASOURCE_PASSWORD: postgres
+      # These match application-docker.properties; Spring will still read that file.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/messages_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "8081:8081"
-    depends_on:
-      - postgres
 
 volumes:
   pgdata:

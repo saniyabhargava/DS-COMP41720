@@ -1,47 +1,77 @@
 package com.ucd.chat.message.controller;
 
+import com.ucd.chat.message.model.Message;
+import com.ucd.chat.message.persistence.MessageEntity;
+import com.ucd.chat.message.service.MessageService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 import java.util.Map;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
- import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.ucd.chat.message.model.Message;
-import com.ucd.chat.message.service.MessageService;
-import com.ucd.chat.message.ws.MessageWebSocketHandler;
-
+/**
+ * REST API for the message-service.
+ * NOTE: we intentionally do NOT expose /health here to avoid a mapping clash
+ * with HealthController (which already maps /api/message/health).
+ */
 @RestController
 @RequestMapping("/api/message")
 public class MessageController {
-    private static final Logger log = LoggerFactory.getLogger(MessageController.class);
-    private final MessageService svc;
-    private final MessageWebSocketHandler ws;
 
-    public MessageController(MessageService svc, MessageWebSocketHandler ws) {
-        this.svc = svc; this.ws = ws;
+    private final MessageService service;
+
+    public MessageController(MessageService service) {
+        this.service = service;
     }
 
-    // Gateway always calls this to log/queue. We also push a WS "DELIVER" back to gateway immediately.
+    /**
+     * Create a message.
+     * If delivered=false (default), it is queued in DB for later delivery.
+     * If delivered=true, we still persist it but mark as already delivered.
+     */
     @PostMapping("/messages")
-    public ResponseEntity<?> postMessage(@RequestBody Map<String, Object> body) {
-        Message m = MessageService.fromFlexibleBody(body);
-        if (m.getSender() == null || m.getReceiver() == null || m.getContent() == null) {
-            return ResponseEntity.badRequest().body(Map.of("error","sender/receiver/content required"));
-        }
-        svc.accept(m);          // queue
-        ws.pushDeliver(m);      // real-time path
-        return ResponseEntity.accepted().build();
+    public ResponseEntity<MessageEntity> createMessage(
+            @RequestBody Message body,
+            @RequestParam(name = "delivered", defaultValue = "false") boolean delivered
+    ) {
+        MessageEntity saved = service.createMessage(body, delivered);
+        return ResponseEntity.ok(saved);
     }
-    // Gateway drains queued messages on login.
+
+    /**
+     * List all pending (undelivered) messages for a receiver.
+     * Example: GET /api/message/pending?user=bob
+     */
     @GetMapping("/pending")
-    public List<Message> pending(@RequestParam("user") String user) {
-        return svc.drainFor(user);
+    public ResponseEntity<List<MessageEntity>> getPending(@RequestParam("user") String user) {
+        return ResponseEntity.ok(service.getPending(user));
+    }
+
+    /**
+     * Mark all pending messages for a receiver as delivered=true.
+     * This simulates "user came online and we drained the queue".
+     * Returns the number of rows updated.
+     */
+    @PostMapping("/deliverPending")
+    public ResponseEntity<Map<String, Integer>> deliverPending(@RequestParam("user") String user) {
+        int updated = service.deliverPending(user);
+        return ResponseEntity.ok(Map.of("deliveredCount", updated));
+    }
+
+    /**
+     * Mark a single message as read=true and set readAt now.
+     * Example: POST /api/message/messages/123/read
+     */
+    @PostMapping("/messages/{id}/read")
+    public ResponseEntity<MessageEntity> markRead(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(service.markRead(id));
+    }
+
+    /**
+     * (handy for tests) Fetch one message by id.
+     */
+    @GetMapping("/messages/{id}")
+    public ResponseEntity<MessageEntity> getOne(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(service.getById(id));
     }
 }
