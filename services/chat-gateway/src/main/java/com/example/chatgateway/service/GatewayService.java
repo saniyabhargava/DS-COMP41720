@@ -69,9 +69,9 @@ public class GatewayService {
     public ResponseEntity<?> sendMessage(Map<String, Object> body, boolean recipientOnline) {
         // Build payload to send to message service
         Map<String, Object> payload = new HashMap<>();
-        payload.put("senderId", body.get("senderId"));
-        payload.put("receiverId", body.get("recipientId"));
-        payload.put("message", body.get("message"));
+        payload.put("sender", body.get("sender"));
+        payload.put("receiver", body.get("receiver"));
+        payload.put("content", body.get("content"));
         payload.put("status", recipientOnline ? "SENT" : "STORED_FOR_LATER"); // <-- set status correctly
 
         String url = messageServiceUrl + "/messages"; // Make sure baseUrl ends with /api/message
@@ -79,19 +79,18 @@ public class GatewayService {
         try {
             ResponseEntity<Map> response = restTemplate.postForEntity(url, payload, Map.class);
             Map<String, Object> respBody = response.getBody();
-            if (respBody == null) respBody = Map.of("status", "ok");
+            if (respBody == null)
+                respBody = Map.of("status", "ok");
             return ResponseEntity.status(response.getStatusCode()).body(respBody);
         } catch (HttpClientErrorException | HttpServerErrorException ex) {
             return ResponseEntity.status(ex.getStatusCode())
-                                .body(Map.of("error", ex.getResponseBodyAsString()));
+                    .body(Map.of("error", ex.getResponseBodyAsString()));
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.internalServerError()
-                                .body(Map.of("error", "Failed to send message"));
+                    .body(Map.of("error", "Failed to send message"));
         }
     }
-
-
 
     // ====== User Checks ======
 
@@ -114,6 +113,7 @@ public class GatewayService {
             return false;
         }
     }
+
     /// use pending endpoint
     public List<Map<String, Object>> fetchPendingMessages(String userId) {
         try {

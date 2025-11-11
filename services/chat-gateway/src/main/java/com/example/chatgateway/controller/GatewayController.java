@@ -16,8 +16,10 @@ import com.example.chatgateway.service.GatewayService;
 @RequestMapping("/api/gateway")
 public class GatewayController {
     private final GatewayService gatewayService;
-    public GatewayController(GatewayService gatewayService) { this.gatewayService = gatewayService; }
 
+    public GatewayController(GatewayService gatewayService) {
+        this.gatewayService = gatewayService;
+    }
 
     @PostMapping("/register")
     public ResponseEntity<String> register(@RequestBody Object payload) {
@@ -35,7 +37,10 @@ public class GatewayController {
     }
 
     @PostMapping("/set-online/{id}")
-    public ResponseEntity<String> setOnline(@PathVariable("id") Long id, @RequestBody Object payload) {
+    public ResponseEntity<String> setOnline(@PathVariable("id") String id, @RequestBody Object payload) {
+        if (id == null || id.equals("null") || id.isBlank()) {
+            return ResponseEntity.badRequest().body("Invalid user ID");
+        }
         return gatewayService.forwardUserPost("/set-online/" + id, payload);
     }
 

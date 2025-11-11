@@ -23,8 +23,8 @@ public class GatewayWebSocketController {
 
     @MessageMapping("/sendMessage")
     public void sendMessage(@Payload Map<String, Object> message) {
-        String senderId = String.valueOf(message.get("senderId"));
-        String recipientId = String.valueOf(message.get("recipientId"));
+        String senderId = String.valueOf(message.get("sender"));
+        String recipientId = String.valueOf(message.get("receiver"));
 
         // ACK log
         messagingTemplate.convertAndSend("/queue/ack-" + senderId,
@@ -48,7 +48,7 @@ public class GatewayWebSocketController {
         // Build WS payload
         Map<String,Object> wsPayload = Map.of(
             "sender", senderId,
-            "content", message.get("message"),
+            "content", message.get("content"),
             "status", message.get("status")
         );
 

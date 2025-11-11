@@ -94,61 +94,73 @@ public class UserRestController {
 
     // Set user online
     @PostMapping("/set-online/{id}")
-    public ResponseEntity<Boolean> setUserOnline(@PathVariable("id") Long userId,
+    public ResponseEntity<Boolean> setUserOnline(@PathVariable("id") String userIdStr,
             @RequestBody Map<String, String> request) {
+        System.out.println("Received set-online request for id=" + userIdStr);
+        if ("null".equals(userIdStr)) {
+            return ResponseEntity.badRequest().body(false);
+        }
+        Long userId = Long.valueOf(userIdStr);
         String nodeName = request.get("nodeName");
         boolean updatedStatus = userService.setUserOnline(userId, nodeName);
 
         if (!updatedStatus) {
-            return ResponseEntity.notFound().build(); // 404 if user not found
+            return ResponseEntity.notFound().build();
         }
 
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(true);
     }
 
     // Set user offline
     @PostMapping("/set-offline/{id}")
-    public ResponseEntity<Boolean> setUserOffline(@PathVariable("id") Long userId) {
-        boolean updatedStatus = userService.setUserOffline(userId);
-
-        if (!updatedStatus) {
-            return ResponseEntity.notFound().build();
+    public ResponseEntity<Boolean> setUserOffline(@PathVariable("id") String userIdStr) {
+        if ("null".equals(userIdStr)) {
+            return ResponseEntity.badRequest().body(false);
         }
-
-        return ResponseEntity.ok().build();
+        Long userId = Long.valueOf(userIdStr);
+        boolean updatedStatus = userService.setUserOffline(userId);
+        if (!updatedStatus)
+            return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(true);
     }
 
     @GetMapping("/online/{id}")
-    public ResponseEntity<Boolean> isUserOnline(@PathVariable("id") Long userId) {
-        Boolean online = userService.isUserOnline(userId);
-
-        if (online == null) {
-            return ResponseEntity.notFound().build(); // 404 if user not found
+    public ResponseEntity<Boolean> isUserOnline(@PathVariable("id") String userIdStr) {
+        try {
+            Long userId = Long.parseLong(userIdStr);
+            Boolean online = userService.isUserOnline(userId);
+            if (online == null)
+                return ResponseEntity.notFound().build();
+            return ResponseEntity.ok(online);
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body(false);
         }
-
-        return ResponseEntity.ok(online);
     }
 
     // Check which node user is connected to
     @GetMapping("/node/{id}")
-    public ResponseEntity<String> getConnectedNode(@PathVariable("id") Long userId) {
-        String node = userService.getConnectedNode(userId);
-
-        if (node == null) {
-            return ResponseEntity.notFound().build();
+    public ResponseEntity<String> getConnectedNode(@PathVariable("id") String userIdStr) {
+        if ("null".equals(userIdStr)) {
+            return ResponseEntity.badRequest().body("Invalid userId");
         }
-
+        Long userId = Long.valueOf(userIdStr);
+        String node = userService.getConnectedNode(userId);
+        if (node == null)
+            return ResponseEntity.notFound().build();
         return ResponseEntity.ok(node);
     }
 
     // Get full user presence information (online status, connected node, last
     // active time)
     @GetMapping("/presence/{id}")
-    public ResponseEntity<?> getUserPresence(@PathVariable("id") Long userId) {
-        User user = userService.getUserById(userId);
-        if (user == null) {
-            return ResponseEntity.notFound().build();
+    public ResponseEntity<?> getUserPresence(@PathVariable("id") String userIdStr) {
+        if ("null".equals(userIdStr)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid userId"));
         }
+        Long userId = Long.valueOf(userIdStr);
+        User user = userService.getUserById(userId);
+        if (user == null)
+            return ResponseEntity.notFound().build();
 
         return ResponseEntity.ok(Map.of(
                 "online", user.isOnline(),
@@ -158,14 +170,15 @@ public class UserRestController {
 
     // Update last active time
     @PostMapping("/active/{id}")
-    public ResponseEntity<Boolean> updateLastActive(@PathVariable("id") Long userId) {
-        boolean updatedStatus = userService.updateLastActive(userId);
-
-        if (!updatedStatus) {
-            return ResponseEntity.notFound().build();
+    public ResponseEntity<Boolean> updateLastActive(@PathVariable("id") String userIdStr) {
+        if ("null".equals(userIdStr)) {
+            return ResponseEntity.badRequest().body(false);
         }
-
-        return ResponseEntity.ok().build();
+        Long userId = Long.valueOf(userIdStr);
+        boolean updatedStatus = userService.updateLastActive(userId);
+        if (!updatedStatus)
+            return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(true);
     }
 
     // Check service is alive
