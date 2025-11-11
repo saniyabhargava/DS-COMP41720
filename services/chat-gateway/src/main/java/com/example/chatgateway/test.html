@@ -50,7 +50,7 @@ const chatTabs = {};
 // Connect WebSocket
 function connectWS() {
     senderId = document.getElementById("senderId").value.trim();
-    if (!senderId) { alert("Enter your sender ID"); return; }
+    if (!senderId || senderId === "null") { alert("Enter your sender ID"); return; }
 
     const socket = new SockJS('http://localhost:8080/ws');
     stompClient = Stomp.over(socket);
@@ -148,9 +148,12 @@ function sendMessage() {
 
     const recipient = document.getElementById("recipientId").value.trim();
     const text = document.getElementById("messageText").value.trim();
-    if (!recipient || !text) { alert("Enter recipient ID and message"); return; }
+    if (!recipient || !text || recipient === "null") { alert("Enter recipient ID and message"); return; }
 
-    const message = { senderId, recipientId: recipient, message: text };
+    // const message = { senderId, recipientId: recipient, message: text };
+
+    const message = { sender: senderId, receiver: recipient, content: text };
+
     stompClient.send("/app/sendMessage", {}, JSON.stringify(message));
     document.getElementById("messageText").value = "";
 }
