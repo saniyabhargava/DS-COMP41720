@@ -18,3 +18,7 @@ public class WebSocketServerConfig implements WebSocketConfigurer {
         registry.addHandler(handler, "/ws/messages").setAllowedOrigins("*");
     }
 }
+
+
+
+

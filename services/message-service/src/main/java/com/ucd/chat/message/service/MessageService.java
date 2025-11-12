@@ -3,8 +3,6 @@ package com.ucd.chat.message.service;
 import com.ucd.chat.message.model.Message;
 import com.ucd.chat.message.persistence.MessageEntity;
 import com.ucd.chat.message.persistence.MessageRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,15 +10,11 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Very small service layer.
- * - Validates incoming Message DTO
- * - Calls the JPA repository
- * - Encodes the "delivered/read" business flags
+ * Thin service that coordinates DB work for messages.
+ * Keeps all write operations in @Transactional boundaries.
  */
 @Service
 public class MessageService {
-
-    private static final Logger log = LoggerFactory.getLogger(MessageService.class);
 
     private final MessageRepository repo;
 
@@ -28,83 +22,68 @@ public class MessageService {
         this.repo = repo;
     }
 
-    /** List undelivered messages for a user (ordered by createdAt ASC). */
-    public List<MessageEntity> getPending(String user) {
-        String u = safeTrim(user);
-        if (u.isEmpty()) {
-            throw new IllegalArgumentException("Query param 'user' must not be blank");
-        }
-        return repo.findPendingFor(u);
-    }
-
-    /** Create and persist a message. delivered flag controls initial state. */
+    /**
+     * Create and persist a message row.
+     * delivered = true  -> real-time delivery already happened (just logging)
+     * delivered = false -> queued for later (recipient offline)
+     */
+    @Transactional
     public MessageEntity createMessage(Message body, boolean delivered) {
-        validateMessageDto(body);
-
-        MessageEntity e = new MessageEntity(
-                body.getSender().trim(),
-                body.getReceiver().trim(),
-                body.getContent()
-        );
-        e.setDelivered(delivered); // false = queued, true = already delivered
-
-        MessageEntity saved = repo.save(e);
-        log.info("Saved message id={} sender={} -> receiver={} delivered={}",
-                saved.getId(), saved.getSender(), saved.getReceiver(), saved.isDelivered());
-        return saved;
+        MessageEntity e = new MessageEntity(body.getSender(), body.getReceiver(), body.getContent());
+        e.setDelivered(delivered);
+        // New messages always start unread; readAt remains null.
+        e.setRead(false);
+        // createdAt is set in entity default; keep explicit safety:
+        if (e.getCreatedAt() == null) {
+            e.setCreatedAt(Instant.now());
+        }
+        return repo.save(e);
     }
 
     /**
-     * Flip delivered=true for all pending messages for the given user.
-     * Returns how many were updated.
+     * Return all undelivered messages for a user, oldest first.
+     */
+    @Transactional(readOnly = true)
+    public List<MessageEntity> getPending(String user) {
+        return repo.findPendingFor(user);
+    }
+
+    /**
+     * Flip all pending for a user to delivered=true.
+     * Returns number of rows updated.
      */
     @Transactional
     public int deliverPending(String user) {
-        String u = safeTrim(user);
-        if (u.isEmpty()) {
-            throw new IllegalArgumentException("Query param 'user' must not be blank");
+        List<MessageEntity> pending = repo.findPendingFor(user);
+        for (MessageEntity m : pending) {
+            m.setDelivered(true);
         }
-        List<MessageEntity> pending = repo.findPendingFor(u);
-        pending.forEach(m -> m.setDelivered(true));
         repo.saveAll(pending);
-        log.info("Marked {} messages delivered for user={}", pending.size(), u);
         return pending.size();
     }
 
-    /** Mark a single message as read now. */
+    /**
+     * Mark a single message as read now.
+     * If it is already read, we just return it.
+     */
     @Transactional
     public MessageEntity markRead(Long id) {
-        MessageEntity m = repo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Message id not found: " + id));
-        if (!m.isRead()) {
-            m.setRead(true);
-            m.setReadAt(Instant.now());
-            repo.save(m);
-            log.info("Marked message id={} as read", id);
+        MessageEntity e = repo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("message id not found: " + id));
+        if (!e.isRead()) {
+            e.setRead(true);
+            e.setReadAt(Instant.now());
+            repo.save(e);
         }
-        return m;
+        return e;
     }
 
-    /** Convenience for tests/inspection. */
+    /**
+     * This is for testing, I fetch one ID here.
+     */
+    @Transactional(readOnly = true)
     public MessageEntity getById(Long id) {
         return repo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Message id not found: " + id));
-    }
-
-    // ---------- helpers ----------
-
-    private void validateMessageDto(Message body) {
-        if (body == null) throw new IllegalArgumentException("Body must not be null");
-        if (isBlank(body.getSender())) throw new IllegalArgumentException("sender is required");
-        if (isBlank(body.getReceiver())) throw new IllegalArgumentException("receiver is required");
-        if (isBlank(body.getContent())) throw new IllegalArgumentException("content is required");
-    }
-
-    private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
-    }
-
-    private static String safeTrim(String s) {
-        return s == null ? "" : s.trim();
+                .orElseThrow(() -> new IllegalArgumentException("message id not found: " + id));
     }
 }
