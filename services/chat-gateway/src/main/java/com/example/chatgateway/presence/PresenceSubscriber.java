@@ -2,6 +2,7 @@ package com.example.chatgateway.presence;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
@@ -28,6 +29,9 @@ public class PresenceSubscriber {
     private final ObjectMapper mapper = new ObjectMapper();
     private final String wsUrl = "ws://localhost:8082/ws/presence";
 
+    // Single executor for scheduled reconnects
+    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+
     public PresenceSubscriber(GatewayService gatewayService,
                               SimpMessagingTemplate messagingTemplate) {
         this.gatewayService = gatewayService;
@@ -52,7 +56,7 @@ public class PresenceSubscriber {
                 public void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception {
                     Map<String, Object> event = mapper.readValue(message.getPayload().toString(), Map.class);
 
-                    String status = (String) event.get("status");
+                    String status = String.valueOf(event.get("status"));
                     String userId = String.valueOf(event.get("userId"));
 
                     if ("online".equalsIgnoreCase(status)) {
@@ -60,13 +64,13 @@ public class PresenceSubscriber {
 
                         if (!pending.isEmpty()) {
                             pending.forEach(msgMap -> {
-                                String sender = first(msgMap, "sender","from","senderId","fromId","source");
-                                String content = first(msgMap, "content","message","text","body");
+                                String sender = first(msgMap, "sender", "from", "senderId", "fromId", "source");
+                                String content = first(msgMap, "content", "message", "text", "body");
 
                                 Map<String, Object> clientPayload = Map.of(
-                                    "sender", sender != null ? sender : "unknown",
-                                    "content", content != null ? content : "",
-                                    "status", "SENT"
+                                        "sender", sender != null ? sender : "unknown",
+                                        "content", content != null ? content : "",
+                                        "status", "SENT"
                                 );
 
                                 messagingTemplate.convertAndSend("/queue/messages-" + userId, clientPayload);
@@ -77,23 +81,31 @@ public class PresenceSubscriber {
 
                 @Override
                 public void handleTransportError(WebSocketSession session, Throwable exception) {
-                    System.out.println("[PresenceSubscriber] Transport error: " + exception.getMessage());
+                    System.err.println("[PresenceSubscriber] Transport error: " + exception.getMessage());
+                    scheduleReconnect();
                 }
 
                 @Override
                 public void afterConnectionClosed(WebSocketSession session, CloseStatus closeStatus) {
-                    Executors.newSingleThreadScheduledExecutor()
-                             .schedule(PresenceSubscriber.this::doConnect, 3, TimeUnit.SECONDS);
+                    System.out.println("[PresenceSubscriber] Connection closed, retrying in 3s...");
+                    scheduleReconnect();
                 }
 
                 @Override
-                public boolean supportsPartialMessages() { return false; }
+                public boolean supportsPartialMessages() {
+                    return false;
+                }
 
             }, wsUrl).get();
+
         } catch (Exception e) {
-            Executors.newSingleThreadScheduledExecutor()
-                     .schedule(this::doConnect, 3, TimeUnit.SECONDS);
+            System.err.println("[PresenceSubscriber] WS connection failed: " + e.getMessage());
+            scheduleReconnect();
         }
+    }
+
+    private void scheduleReconnect() {
+        scheduler.schedule(this::doConnect, 3, TimeUnit.SECONDS);
     }
 
     private String first(Map<String, Object> map, String... keys) {
