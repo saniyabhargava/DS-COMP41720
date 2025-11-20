@@ -32,8 +32,10 @@ public class MessageController {
     @PostMapping("/messages")
     public ResponseEntity<MessageEntity> createMessage(
             @RequestBody Message body,
-            @RequestParam(name = "delivered", defaultValue = "false") boolean delivered
+            @RequestParam(name = "delivered", required = false) Boolean deliveredParam
     ) {
+        // If caller didn't specify ?delivered=..., assume it was delivered in real-time.
+        boolean delivered = (deliveredParam != null) ? deliveredParam : true;
         MessageEntity saved = service.createMessage(body, delivered);
         return ResponseEntity.ok(saved);
     }
@@ -68,7 +70,7 @@ public class MessageController {
     }
 
     /**
-     * (handy for tests) Fetch one message by id.
+     * Fetch one message by id, using it for testing.
      */
     @GetMapping("/messages/{id}")
     public ResponseEntity<MessageEntity> getOne(@PathVariable("id") Long id) {
