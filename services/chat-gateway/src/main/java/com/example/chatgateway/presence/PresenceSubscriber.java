@@ -26,7 +26,10 @@ public class PresenceSubscriber {
     private final SimpMessagingTemplate messagingTemplate;
     private final WebSocketClient client = new StandardWebSocketClient();
     private final ObjectMapper mapper = new ObjectMapper();
-    private final String wsUrl = "ws://localhost:8082/ws/presence";
+    // private final String wsUrl = "ws://localhost:8082/ws/presence";
+
+    // kubernetes cluster connection
+    private final String wsUrl = "ws://user-presence-service:8082/ws/presence";
 
     public PresenceSubscriber(GatewayService gatewayService,
                               SimpMessagingTemplate messagingTemplate) {

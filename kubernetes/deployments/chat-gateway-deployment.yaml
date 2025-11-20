@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chat-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chat-gateway
+  template:
+    metadata:
+      labels:
+        app: chat-gateway
+    spec:
+      containers:
+        - name: chat-gateway
+          image: ds-comp41720-chat-gateway:latest
+          imagePullPolicy: Never # use local image
+          ports:
+            - containerPort: 8080
+          env:
+            - name: USER_PRESENCE_SERVICE_URL
+              value: "http://user-presence-service:8082"
+            - name: MESSAGE_SERVICE_URL
+              value: "http://message-service:8081"
