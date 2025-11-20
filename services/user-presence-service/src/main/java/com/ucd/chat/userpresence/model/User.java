@@ -49,7 +49,7 @@ public class User {
     public boolean isOnline() { return online; } // Other services need to check this to deliever messages
     public void setOnline(boolean online) { this.online = online; } 
 
-    public String getConnectedToNode() { return connectedToNode; } // System needs to know which node to send messages to
+    public String getConnectedToNode() { return connectedToNode; } // System needs to know which node to send messages to (in multi node setups)
     public void setConnectedToNode(String connectedToNode) { this.connectedToNode = connectedToNode; } // For distributed routing
 
     public LocalDateTime getAccountCreatedAt() { return accountCreatedAt; } // For when you want to display account info
