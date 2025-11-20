@@ -46,7 +46,7 @@ public class GatewayController {
 
     @PostMapping("/offline/{id}")
     public ResponseEntity<String> setOffline(@PathVariable("id") Long id) {
-        return gatewayService.forwardUserPost("/offline/" + id, null);
+        return gatewayService.forwardUserPost("/set-offline/" + id, null);
     }
 
     @PostMapping("/active/{id}")

@@ -52,14 +52,17 @@ function connectWS() {
     senderId = document.getElementById("senderId").value.trim();
     if (!senderId || senderId === "null") { alert("Enter your sender ID"); return; }
 
-    const socket = new SockJS('http://localhost:8080/ws');
+    // const socket = new SockJS('http://localhost:8080/ws');
+
+    // kubernetes connection
+    const socket = new SockJS('http://localhost:32075/ws');
     stompClient = Stomp.over(socket);
     stompClient.debug = null;
 
     stompClient.connect({}, function(frame) {
         console.log('Connected: ' + frame);
         log(`Connected as user ${senderId}`);
-
+        
         // Subscribe to incoming messages
         stompClient.subscribe(`/queue/messages-${senderId}`, function(msg) {
             const data = JSON.parse(msg.body);

@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-presence-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-presence-service
+  template:
+    metadata:
+      labels:
+        app: user-presence-service
+    spec:
+      containers:
+        - name: user-presence-service
+          image: ds-comp41720-user-presence-service:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8082
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://userdb:5432/chat_system_db"
+            - name: SPRING_DATASOURCE_USERNAME
+              value: "postgres"
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: "x"

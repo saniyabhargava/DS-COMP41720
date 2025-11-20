@@ -100,7 +100,7 @@ public class GatewayService {
         payload.put("content", body.get("content"));
         payload.put("status", recipientOnline ? "SENT" : "STORED_FOR_LATER");
 
-        String url = messageServiceUrl + "/messages";
+        String url = messageServiceUrl + "/messages?delivered=" + recipientOnline;
 
         try {
             ResponseEntity<Map> response = restTemplate.postForEntity(url, payload, Map.class);
