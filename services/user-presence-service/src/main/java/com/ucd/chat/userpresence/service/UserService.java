@@ -63,7 +63,7 @@ public class UserService {
 
         user.setOnline(true);
         user.setLastLogin(LocalDateTime.now());
-        user.setConnectedToNode("test-node"); // Replace with real node logic
+        user.setConnectedToNode("test-node"); // Single-node deployment - would track real node id in a multi-node system
         notifyPresenceChange(user);
 
         return userRepository.save(user);
@@ -96,9 +96,8 @@ public class UserService {
                     user.setOnline(true);
                     user.setConnectedToNode(nodeName);
                     user.setLastActiveAt(LocalDateTime.now());
-                    /// PHIRADA SWAP THE TWO LINES FOR SUBSCRIBING USER SERVICE
-                    userRepository.save(user);  //
-                    notifyPresenceChange(user); //
+                    userRepository.save(user);
+                    notifyPresenceChange(user);
                     return true;
                 }).orElse(false);
     }

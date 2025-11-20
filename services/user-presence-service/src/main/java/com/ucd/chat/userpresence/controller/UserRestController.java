@@ -137,7 +137,7 @@ public class UserRestController {
         }
     }
 
-    // Check which node user is connected to
+    // Check which node user is connected to (for multi-node setup)
     @GetMapping("/node/{id}")
     public ResponseEntity<String> getConnectedNode(@PathVariable("id") String userIdStr) {
         if ("null".equals(userIdStr)) {
