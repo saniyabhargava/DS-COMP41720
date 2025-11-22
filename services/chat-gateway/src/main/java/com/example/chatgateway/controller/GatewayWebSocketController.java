@@ -40,7 +40,7 @@ public class GatewayWebSocketController {
         message.put("status", recipientOnline ? "SENT" : "STORED_FOR_LATER");
 
         // Forward via REST for persistence
-        var response = gatewayService.sendMessage(message, recipientOnline);
+        var response = gatewayService.sendMessage(message);
 
         messagingTemplate.convertAndSend("/queue/ack-" + senderId,
                 Map.of("log", "Message stored/forwarded via REST: " + response.getBody()));
