@@ -31,8 +31,12 @@ public class GatewayService {
 
     private final RestTemplate restTemplate;
 
-    public GatewayService(RestTemplate restTemplate) {
+    public GatewayService(RestTemplate restTemplate,
+                          @Value("${user.service.baseUrl}") String userServiceUrl,
+                          @Value("${message.service.baseUrl}") String messageServiceUrl) {
         this.restTemplate = restTemplate;
+        this.userServiceUrl = userServiceUrl;
+        this.messageServiceUrl = messageServiceUrl;
     }
 
     // In-memory cache for fallback
