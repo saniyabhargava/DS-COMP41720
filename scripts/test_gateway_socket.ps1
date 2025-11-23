@@ -1,6 +1,7 @@
 # To run, go into scripts folder
 # Set execution policy to allow running local scripts: Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 # Run script: .\test_gateway_socket.ps1
+# This is only for REST endpoint testing
 
 # URLs
 $GATEWAY_URL = "http://localhost:32075/api/gateway"

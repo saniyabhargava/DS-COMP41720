@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: websocket-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: websocket-test
+  template:
+    metadata:
+      labels:
+        app: websocket-test
+    spec:
+      containers:
+      - name: websocket-test
+        image: kubernetes-websocket-test:latest
+        imagePullPolicy: Never
