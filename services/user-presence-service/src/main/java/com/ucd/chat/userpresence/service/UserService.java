@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import com.ucd.chat.userpresence.model.User;
 import com.ucd.chat.userpresence.repository.UserRepository;
 import com.ucd.chat.userpresence.websocket.UserPresenceWebSocketHandler;
+import java.util.List;
 
 // Handles logic - what app does in response to frontend requests
 // Includes logic to trigger presence change broadcasts
@@ -136,6 +137,10 @@ public class UserService {
                     userRepository.save(user);
                     return true;
                 }).orElse(false);
+    }
+
+    public List<User> getAllUsers() {
+        return userRepository.findAll();
     }
 
     // Helper for broadchasting presence changes
