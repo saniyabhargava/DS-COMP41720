@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class UserServiceTest {
@@ -125,5 +126,75 @@ class UserServiceTest {
     void logoutUser_notFound() {
         when(userRepository.findById(99L)).thenReturn(Optional.empty());
         assertFalse(userService.logoutUser(99L));
+    }
+
+    // Successful set user online
+    @Test
+    void setUserOnline_success() {
+        User user = new User("bob", "encoded");
+        when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+
+        boolean result = userService.setUserOnline(2L, "node1");
+
+        assertTrue(result);
+        assertTrue(user.isOnline());
+        assertEquals("node1", user.getConnectedToNode());
+        assertNotNull(user.getLastActiveAt());
+        verify(webSocketHandler).broadcastPresenceStatus(user);
+    }
+
+    // Successful set user offline
+    @Test
+    void setUserOffline_success() {
+        User user = new User("bob", "encoded");
+        user.setOnline(true);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+
+        boolean result = userService.setUserOffline(2L);
+
+        assertTrue(result);
+        assertFalse(user.isOnline());
+        assertNull(user.getConnectedToNode());
+        assertNotNull(user.getLastActiveAt());
+        verify(webSocketHandler).broadcastPresenceStatus(user);
+    }
+
+    // Check if user online
+    @Test
+    void isUserOnline_returnsStatus() {
+        User user = new User();
+        user.setOnline(true);
+        when(userRepository.findById(3L)).thenReturn(Optional.of(user));
+
+        Boolean status = userService.isUserOnline(3L);
+
+        assertTrue(status);
+    }
+
+    // Check node connection
+    @Test
+    void getConnectedNode_returnsNode() {
+        User user = new User();
+        user.setConnectedToNode("node1");
+        when(userRepository.findById(3L)).thenReturn(Optional.of(user));
+
+        String node = userService.getConnectedNode(3L);
+
+        assertEquals("node1", node);
+    }
+
+    // Check last active status
+    @Test
+    void updateLastActive_success() {
+        User user = new User();
+        when(userRepository.findById(4L)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+
+        boolean result = userService.updateLastActive(4L);
+
+        assertTrue(result);
+        assertNotNull(user.getLastActiveAt());
     }
 }

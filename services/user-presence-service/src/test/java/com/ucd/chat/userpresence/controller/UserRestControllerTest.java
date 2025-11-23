@@ -16,6 +16,7 @@ import java.util.Map;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UserRestController.class)
@@ -30,7 +31,7 @@ class UserRestControllerTest {
 
     private final ObjectMapper mapper = new ObjectMapper();
 
-    // User registration endpoint tests
+    // Registration endpoint tests
     @Test
     void registerUser_success() throws Exception {
         User user = new User("alice", "password");
@@ -63,7 +64,7 @@ class UserRestControllerTest {
                 .andExpect(jsonPath("$.error").value("Username exists"));
     }
 
-    // User login endpoint tests
+    // Login endpoint tests
     @Test
     void loginUser_success() throws Exception {
         User user = new User("alice", "encoded");
@@ -94,5 +95,112 @@ class UserRestControllerTest {
                         ))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("Incorrect password"));
+    }
+
+    @Test
+    void loginUser_alreadyOnline() throws Exception {
+        when(userService.loginUser("alice", "pass"))
+                .thenThrow(new IllegalStateException("User already logged in"));
+
+        mockMvc.perform(post("/api/user/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "username", "alice",
+                                "password", "pass"
+                        ))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("User already logged in"));
+    }
+
+    // Logout endpoint tests
+    @Test
+    void logoutUser_success() throws Exception {
+        when(userService.logoutUser(1L)).thenReturn(true);
+
+        mockMvc.perform(post("/api/user/logout/1"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void logoutUser_notFound() throws Exception {
+        when(userService.logoutUser(99L)).thenReturn(false);
+
+        mockMvc.perform(post("/api/user/logout/99"))
+                .andExpect(status().isNotFound());
+    }
+
+    // Set online/offline endpoint tests
+    @Test
+    void setUserOnline_success() throws Exception {
+        when(userService.setUserOnline(1L, "node1")).thenReturn(true);
+
+        mockMvc.perform(post("/api/user/set-online/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("nodeName", "node1"))))
+                .andExpect(status().isOk())
+                .andExpect(content().string("true"));
+    }
+
+    @Test
+    void setUserOffline_success() throws Exception {
+        when(userService.setUserOffline(1L)).thenReturn(true);
+
+        mockMvc.perform(post("/api/user/set-offline/1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("true"));
+    }
+
+    // Check online status endpoint tests
+    @Test
+    void isUserOnline_returnsStatus() throws Exception {
+        when(userService.isUserOnline(1L)).thenReturn(true);
+
+        mockMvc.perform(get("/api/user/online/1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("true"));
+    }
+
+    @Test
+    void isUserOnline_userNotFound() throws Exception {
+        when(userService.isUserOnline(1L)).thenReturn(null);
+
+        mockMvc.perform(get("/api/user/online/1"))
+                .andExpect(status().isNotFound());
+    }
+
+    // Get connected node endpoint tests
+    @Test
+    void getConnectedNode_returnsNode() throws Exception {
+        when(userService.getConnectedNode(1L)).thenReturn("node1");
+
+        mockMvc.perform(get("/api/user/node/1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("node1"));
+    }
+
+    @Test
+    void getConnectedNode_userNotFound() throws Exception {
+        when(userService.getConnectedNode(1L)).thenReturn(null);
+
+        mockMvc.perform(get("/api/user/node/1"))
+                .andExpect(status().isNotFound());
+    }
+
+    // Update last active endpoint tests
+    @Test
+    void updateLastActive_success() throws Exception {
+        when(userService.updateLastActive(1L)).thenReturn(true);
+
+        mockMvc.perform(post("/api/user/active/1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("true"));
+    }
+
+    @Test
+    void updateLastActive_userNotFound() throws Exception {
+        when(userService.updateLastActive(1L)).thenReturn(false);
+
+        mockMvc.perform(post("/api/user/active/1"))
+                .andExpect(status().isNotFound());
     }
 }
