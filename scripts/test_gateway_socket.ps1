@@ -3,7 +3,7 @@
 # Run script: .\test_gateway_socket.ps1
 
 # URLs
-$GATEWAY_URL = "http://localhost:8080/api/gateway"
+$GATEWAY_URL = "http://localhost:32075/api/gateway"
 
 # Helper function to POST JSON and print response
 function Post-Json {

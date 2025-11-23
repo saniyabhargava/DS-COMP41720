@@ -3,8 +3,12 @@ package com.example.chatgateway.presence;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
@@ -18,18 +22,25 @@ import com.example.chatgateway.service.GatewayService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 
 @Component
 public class PresenceSubscriber {
+
+    private static final Logger log = LoggerFactory.getLogger(PresenceSubscriber.class);
 
     private final GatewayService gatewayService;
     private final SimpMessagingTemplate messagingTemplate;
     private final WebSocketClient client = new StandardWebSocketClient();
     private final ObjectMapper mapper = new ObjectMapper();
     // private final String wsUrl = "ws://localhost:8082/ws/presence";
-
     // kubernetes cluster connection
     private final String wsUrl = "ws://user-presence-service:8082/ws/presence";
+
+    // single scheduled executor for reconnects
+    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+    private final AtomicInteger reconnectAttempt = new AtomicInteger(0);
+    private final int MAX_BACKOFF_SECONDS = 60;
 
     public PresenceSubscriber(GatewayService gatewayService,
                               SimpMessagingTemplate messagingTemplate) {
@@ -42,13 +53,21 @@ public class PresenceSubscriber {
         doConnect();
     }
 
+    @PreDestroy
+    public void shutdown() {
+        try {
+            scheduler.shutdownNow();
+        } catch (Exception ignored) {}
+    }
+
     private void doConnect() {
         try {
             client.execute(new WebSocketHandler() {
 
                 @Override
                 public void afterConnectionEstablished(WebSocketSession session) {
-                    System.out.println("[PresenceSubscriber] Connected to UserService WS");
+                    log.info("[PresenceSubscriber] Connected to UserService WS");
+                    reconnectAttempt.set(0); // reset backoff
                 }
 
                 @Override
@@ -80,13 +99,13 @@ public class PresenceSubscriber {
 
                 @Override
                 public void handleTransportError(WebSocketSession session, Throwable exception) {
-                    System.out.println("[PresenceSubscriber] Transport error: " + exception.getMessage());
+                    log.warn("[PresenceSubscriber] Transport error: {}", exception.getMessage(), exception);
                 }
 
                 @Override
                 public void afterConnectionClosed(WebSocketSession session, CloseStatus closeStatus) {
-                    Executors.newSingleThreadScheduledExecutor()
-                             .schedule(PresenceSubscriber.this::doConnect, 3, TimeUnit.SECONDS);
+                    log.info("[PresenceSubscriber] WS closed: {}. Scheduling reconnect", closeStatus);
+                    scheduleReconnect();
                 }
 
                 @Override
@@ -94,9 +113,16 @@ public class PresenceSubscriber {
 
             }, wsUrl).get();
         } catch (Exception e) {
-            Executors.newSingleThreadScheduledExecutor()
-                     .schedule(this::doConnect, 3, TimeUnit.SECONDS);
+            log.warn("[PresenceSubscriber] Initial connect failed: {}. Scheduling reconnect", e.toString());
+            scheduleReconnect();
         }
+    }
+
+    private void scheduleReconnect() {
+        int attempt = reconnectAttempt.incrementAndGet();
+        long delay = Math.min((1L << Math.min(attempt, 6)) , MAX_BACKOFF_SECONDS); // exponential capped at MAX_BACKOFF_SECONDS
+        log.info("[PresenceSubscriber] Scheduling reconnect attempt {} in {}s", attempt, delay);
+        scheduler.schedule(this::doConnect, delay, TimeUnit.SECONDS);
     }
 
     private String first(Map<String, Object> map, String... keys) {
