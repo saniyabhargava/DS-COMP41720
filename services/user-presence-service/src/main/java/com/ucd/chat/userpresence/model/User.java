@@ -21,7 +21,7 @@ public class User {
 
     // Presence tracking
     private boolean online;
-    private String connectedToNode; // User needs to connect to Message Service node
+    private String connectedToNode;
     private LocalDateTime lastActiveAt;
 
     // JPA needs default constructor
@@ -49,7 +49,7 @@ public class User {
     public boolean isOnline() { return online; } // Other services need to check this to deliever messages
     public void setOnline(boolean online) { this.online = online; } 
 
-    public String getConnectedToNode() { return connectedToNode; } // System needs to know which node to send messages to (in multi node setups)
+    public String getConnectedToNode() { return connectedToNode; } // Placeholder for multi-node support - indicates which node user is connected to
     public void setConnectedToNode(String connectedToNode) { this.connectedToNode = connectedToNode; } // For distributed routing
 
     public LocalDateTime getAccountCreatedAt() { return accountCreatedAt; } // For when you want to display account info

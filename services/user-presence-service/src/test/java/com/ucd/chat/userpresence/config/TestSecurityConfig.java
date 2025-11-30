@@ -11,8 +11,9 @@ public class TestSecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(csrf -> csrf.disable())
+            .csrf(csrf -> csrf.disable()) // Turn off CSRF for testing
+            // Allow all requests without authentication for testing
             .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
-        return http.build();
+        return http.build(); // Set up security rules
     }
 }

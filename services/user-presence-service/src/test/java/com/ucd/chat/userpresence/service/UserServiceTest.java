@@ -19,20 +19,20 @@ import static org.mockito.Mockito.*;
 class UserServiceTest {
 
     @Mock
-    private UserRepository userRepository;
+    private UserRepository userRepository; // Mock repository to avoid real database access
 
     @Mock
-    private UserPresenceWebSocketHandler webSocketHandler;
+    private UserPresenceWebSocketHandler webSocketHandler; // Mock WebSocket handler to test broadcast calls
 
     @Mock
-    private BCryptPasswordEncoder encoder;
+    private BCryptPasswordEncoder encoder; // Mock password encoder
 
     @InjectMocks
-    private UserService userService;
+    private UserService userService; // Service being tested
 
     @BeforeEach
     void setUp() {
-        MockitoAnnotations.openMocks(this);
+        MockitoAnnotations.openMocks(this); // Initialise mocks before each test
     }
 
     // User registration tests
@@ -40,6 +40,7 @@ class UserServiceTest {
     @Test
     void registerUser_success() {
 
+        // Simulate username not taken, password encoding, and saving user to repository
         when(userRepository.findByUsername("alice")).thenReturn(Optional.empty());
         when(encoder.encode("pass")).thenReturn("encoded");
         when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
@@ -48,17 +49,17 @@ class UserServiceTest {
 
         assertEquals("alice", user.getUsername());
         assertEquals("encoded", user.getPassword());
-        verify(userRepository).save(any(User.class));
+        verify(userRepository).save(any(User.class)); // Ensure save was called
     }
 
     // Username duplication test
     @Test
     void registerUser_duplicateUsername_throwsException() {
-        when(userRepository.findByUsername("alice"))
-                .thenReturn(Optional.of(new User()));
+        // Simulate username already exists
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(new User()));
 
         assertThrows(IllegalArgumentException.class,
-                () -> userService.registerUser("alice", "pass"));
+                () -> userService.registerUser("alice", "pass")); // Expect exception
     }
 
     // User login tests
@@ -69,14 +70,14 @@ class UserServiceTest {
         user.setUserId(1L);
 
         when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
-        when(encoder.matches("pass", "encoded")).thenReturn(true);
+        when(encoder.matches("pass", "encoded")).thenReturn(true); // Password matches
         when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
 
         User loggedIn = userService.loginUser("alice", "pass");
 
-        assertTrue(loggedIn.isOnline());
+        assertTrue(loggedIn.isOnline()); // Ensure user is marked online
         assertNotNull(loggedIn.getLastLogin());
-        verify(webSocketHandler).broadcastPresenceStatus(any(User.class));
+        verify(webSocketHandler).broadcastPresenceStatus(any(User.class)); // Ensure WebSocket broadcast occurs
     }
 
     // Incorrect password test
@@ -85,7 +86,7 @@ class UserServiceTest {
         User user = new User("alice", "encoded");
 
         when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
-        when(encoder.matches("wrong", "encoded")).thenReturn(false);
+        when(encoder.matches("wrong", "encoded")).thenReturn(false); // Wrong password
 
         assertThrows(IllegalArgumentException.class,
                 () -> userService.loginUser("alice", "wrong"));
@@ -95,7 +96,7 @@ class UserServiceTest {
     @Test
     void loginUser_alreadyOnline_throws() {
         User user = new User("alice", "encoded");
-        user.setOnline(true);
+        user.setOnline(true); // Simulate already online
 
         when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
         when(encoder.matches("pass", "encoded")).thenReturn(true);
@@ -115,17 +116,18 @@ class UserServiceTest {
         boolean result = userService.logoutUser(1L);
 
         assertTrue(result);
-        assertFalse(user.isOnline());
-        verify(webSocketHandler).broadcastPresenceStatus(any(User.class));
+        assertFalse(user.isOnline()); // Ensure user is offline
+        verify(webSocketHandler).broadcastPresenceStatus(any(User.class)); // Broadcast presence update
     }
 
     // User not found
     @Test
     void logoutUser_notFound() {
         when(userRepository.findById(99L)).thenReturn(Optional.empty());
-        assertFalse(userService.logoutUser(99L));
+        assertFalse(userService.logoutUser(99L)); // Should return false if user not found
     }
 
+    // User presence / node connection tests
     // Successful set user online
     @Test
     void setUserOnline_success() {

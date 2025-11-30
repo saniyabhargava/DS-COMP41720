@@ -41,7 +41,7 @@ public class UserService {
         // Create new user
         User user = new User(username, encoder.encode(password));
 
-        return userRepository.save(user); // Save to db
+        return userRepository.save(user); // Save to database
     }
 
     public User loginUser(String username, String password) {
@@ -103,9 +103,8 @@ public class UserService {
                 }).orElse(false);
     }
 
-    // Does same job as logoutUser() but is called by Message Service or presence
-    // monitor if user disconnects unexpectedly or if a node fails (not when client
-    // just logs out)
+    // Does the same job as logoutUser() but is called by other services or presence
+    // monitor if user disconnects unexpectedly or if a node fails (not when client logs out)
     public boolean setUserOffline(Long userId) {
         return userRepository.findById(userId)
                 .map(user -> {
@@ -143,7 +142,7 @@ public class UserService {
         return userRepository.findAll();
     }
 
-    // Helper for broadchasting presence changes
+    // Helper for broadcasting presence changes
     private void notifyPresenceChange(User user) {
         webSocketHandler.broadcastPresenceStatus(user);
     }

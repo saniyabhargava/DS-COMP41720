@@ -21,10 +21,7 @@ public class UserRestController {
 
     // Endpoints
     @PostMapping("/register")
-    public ResponseEntity<?> registerUser(@RequestBody Map<String, String> request) { // Spring converts JSON request
-                                                                                      // like username:alice,
-                                                                                      // password:pass123 into Java
-                                                                                      // object/Map called request
+    public ResponseEntity<?> registerUser(@RequestBody Map<String, String> request) { // Spring converts JSON request like username:alice, password:pass123 into Java object/Map called request
         try {
             // Pull needed values from map to pass them to service layer
             String username = request.get("username");
@@ -42,8 +39,7 @@ public class UserRestController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> loginUser(@RequestBody Map<String, String> request) { // ? means endpoint can return either
-                                                                                   // User or error message
+    public ResponseEntity<?> loginUser(@RequestBody Map<String, String> request) { // ? means endpoint can return either User or error message
         try {
             String username = request.get("username");
             String password = request.get("password");
@@ -150,8 +146,7 @@ public class UserRestController {
         return ResponseEntity.ok(node);
     }
 
-    // Get full user presence information (online status, connected node, last
-    // active time)
+    // Get full user presence information (online status, connected node, last active time)
     @GetMapping("/presence/{id}")
     public ResponseEntity<?> getUserPresence(@PathVariable("id") String userIdStr) {
         if ("null".equals(userIdStr)) {
