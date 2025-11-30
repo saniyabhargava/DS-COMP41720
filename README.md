@@ -288,10 +288,19 @@ Kubernetes will automatically restart pods.
   * Fully automated: register → login → connect via WebSocket → send messages → logout.
   * Tests system under heavy load from **outside Kubernetes**, via the Gateway service.
 * **Usage:**
-1. Install dependencies:
-...
-2. Run script:
-...
+TO RUN THE LOAD TEST
+macOS :
+    in load-test folder, use:
+        ./run-test.sh
+    or run loadtest directly:
+        node loadtest.bundle.js
+
+window/powershell :
+    in load-test folder, use:
+        ./run-window.bat
+    or run loadtest directly:
+        node loadtest.bundle.js
+    
 
 **Key Differences**
 
