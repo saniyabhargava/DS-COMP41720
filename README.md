@@ -392,7 +392,7 @@ Type `exit` (or `q` then `exit`) to leave the database.
 
 ---
 
-### **Mac Option for UI test**
+### **macOS Option**
 1. Go into the `scripts/` folder
 
 ```bash
