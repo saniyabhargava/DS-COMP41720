@@ -383,8 +383,74 @@ Type `exit` (or `q` then `exit`) to leave the database.
 
 ---
 
-### **Mac Option**
-...
+### **Mac Option for UI test**
+1. Go into the `scripts/` folder
+
+```bash
+cd scripts 
+```
+
+2. Set execution policy to allow running local scripts:
+```bash
+chmod +x test_gateway_socket.sh
+
+#or additional test with user 3
+chmod +x login_user3.sh
+chmod +x logout_user3.sh
+```
+3. Run the test script:
+
+```powershell
+.\test_gateway_socket.sh
+```
+
+---
+
+### **2. Verify Users in Database**
+
+Check the user entries in PostgreSQL:
+
+```bash
+# Find pod name
+kubectl get pods
+
+# Get into the pod
+kubectl exec -it userdb-7dbc569bc5-m7n6k -- psql -U postgres -d chat_system_db
+SELECT * FROM users; # Note their user_ids
+```
+
+Type `\q` to leave the database.
+
+---
+
+### **3. Run Web UI**
+
+1. Open `test.html` in **two browser tabs**.
+2. In each tab, enter a **user ID** and press **Connect**.
+3. Send messages between users:
+   * Messages delivered instantly if recipient is online.
+   * Messages stored for later delivery if recipient is offline.
+4. Optionally, watch gateway logs:
+
+```bash
+kubectl logs -f chat-gateway-<pod-name>
+```
+
+### **4. Verify Messages in Database**
+
+Check stored messages in PostgreSQL:
+
+```bash
+# Find pod name
+kubectl get pods
+
+# Get into the pod
+kubectl exec -it messagedb-77f6dc98bd-7csqx -- psql -U postgres -d messages_db
+SELECT * FROM messages;
+```
+
+Type `exit` (or `q` then `exit`) to leave the database.
+
 
 ---
 # License
