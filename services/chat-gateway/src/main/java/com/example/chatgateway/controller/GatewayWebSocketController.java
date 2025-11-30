@@ -26,15 +26,15 @@ public class GatewayWebSocketController {
         String senderId = String.valueOf(message.get("sender"));
         String recipientId = String.valueOf(message.get("receiver"));
 
-        // ACK log
-        messagingTemplate.convertAndSend("/queue/ack-" + senderId,
-                Map.of("log", "Received WS message: " + message));
-
         if (!gatewayService.doesUserExist(senderId) || !gatewayService.isUserOnline(senderId)) {
             messagingTemplate.convertAndSend("/queue/errors-" + senderId,
                     Map.of("error", "Sender not logged in or does not exist"));
             return;
         }
+
+        // ACK log
+        messagingTemplate.convertAndSend("/queue/ack-" + senderId,
+                Map.of("log", "Received WS message: " + message));
 
         boolean recipientOnline = gatewayService.isUserOnline(recipientId);
         message.put("status", recipientOnline ? "SENT" : "STORED_FOR_LATER");
