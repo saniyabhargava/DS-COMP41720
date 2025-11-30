@@ -109,6 +109,11 @@ docker build -t ds-comp41720-user-presence-service:latest -f ./services/user-pre
 docker build -t ds-comp41720-message-service:latest -f ./services/message-service/Dockerfile .
 docker build -t ds-comp41720-chat-gateway:latest -f ./services/chat-gateway/Dockerfile .
 ```
+Build the websocket-test pod
+```bash
+cd ../websocket-test
+docker build -t websocket-test .
+```
 
 > **Note:** The `userdb` and `messagedb` deployments use the official Postgres image (`postgres:16`) with `imagePullPolicy: Never`.
 > If you do not already have this image locally, pull it with:
@@ -116,6 +121,7 @@ docker build -t ds-comp41720-chat-gateway:latest -f ./services/chat-gateway/Dock
 > ```bash
 > docker pull postgres:16
 > ```
+
 
 ### 2. Enable Kubernetes in Docker Desktop
 
@@ -228,33 +234,26 @@ The system provides two test scripts for different purposes:
   * Manual pod deletion is required to verify failover.
   * Tests system resilience inside the cluster using service DNS.
 * **Usage:**
-1. Build Docker image:
-
-```bash
-cd ../websocket-test
-docker build -t websocket-test .
-```
-
-2. Deploy in Kubernetes:
+1. Deploy in Kubernetes:
 
 ```bash
 cd ../kubernetes
 kubectl apply -f ../kubernetes/deployments/websocket-test-deployment.yaml
 ```
 
-3. Verify the pod is running:
+2. Verify the pod is running:
 
 ```bash
 kubectl get pods
 ```
 
-4. Run script in Kubernetes:
+3. Run script in Kubernetes:
 
 ```bash
 kubectl logs deployment/websocket-test -f
 ```
 
-5. The script will prompt you to delete pods while traffic flows.
+4. The script will prompt you to delete pods while traffic flows.
 
 #### Kill a gateway pod:
 
@@ -288,10 +287,19 @@ Kubernetes will automatically restart pods.
   * Fully automated: register → login → connect via WebSocket → send messages → logout.
   * Tests system under heavy load from **outside Kubernetes**, via the Gateway service.
 * **Usage:**
-1. Install dependencies:
-...
-2. Run script:
-...
+TO RUN THE LOAD TEST
+macOS :
+    in load-test folder, use:
+        ./run-test.sh
+    or run loadtest directly:
+        node loadtest.bundle.js
+
+window/powershell :
+    in load-test folder, use:
+        ./run-window.bat
+    or run loadtest directly:
+        node loadtest.bundle.js
+    
 
 **Key Differences**
 
@@ -383,8 +391,74 @@ Type `exit` (or `q` then `exit`) to leave the database.
 
 ---
 
-### **Mac Option**
-...
+### **macOS Option**
+1. Go into the `scripts/` folder
+
+```bash
+cd scripts 
+```
+
+2. Set execution policy to allow running local scripts:
+```bash
+chmod +x test_gateway_socket.sh
+
+#or additional test with user 3
+chmod +x login_user3.sh
+chmod +x logout_user3.sh
+```
+3. Run the test script:
+
+```powershell
+.\test_gateway_socket.sh
+```
+
+---
+
+### **2. Verify Users in Database**
+
+Check the user entries in PostgreSQL:
+
+```bash
+# Find pod name
+kubectl get pods
+
+# Get into the pod
+kubectl exec -it userdb-7dbc569bc5-m7n6k -- psql -U postgres -d chat_system_db
+SELECT * FROM users; # Note their user_ids
+```
+
+Type `\q` to leave the database.
+
+---
+
+### **3. Run Web UI**
+
+1. Open `test.html` in **two browser tabs**.
+2. In each tab, enter a **user ID** and press **Connect**.
+3. Send messages between users:
+   * Messages delivered instantly if recipient is online.
+   * Messages stored for later delivery if recipient is offline.
+4. Optionally, watch gateway logs:
+
+```bash
+kubectl logs -f chat-gateway-<pod-name>
+```
+
+### **4. Verify Messages in Database**
+
+Check stored messages in PostgreSQL:
+
+```bash
+# Find pod name
+kubectl get pods
+
+# Get into the pod
+kubectl exec -it messagedb-77f6dc98bd-7csqx -- psql -U postgres -d messages_db
+SELECT * FROM messages;
+```
+
+Type `exit` (or `q` then `exit`) to leave the database.
+
 
 ---
 # License
