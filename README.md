@@ -368,13 +368,13 @@ Type `exit` (or `q` then `exit`) to leave the database.
 
 ### **3. Run Web UI**
 
-1. Open `test.html` in **two browser tabs**.
-2. In **each tab**, enter a **user ID 1, 2 and 3** and press **Connect** in every tab.
-3. Enter a **Reciepient ID** (1,2 or 3) and the message, then press **Send**
-4. Send messages between users:
-   * Messages delivered instantly if recipient is online.
-   * Messages stored for later delivery if recipient is offline.
-   * Pending messages will be released once the offline user is online
+1. Open `test.html` in **three browser tabs**.
+2. In **each tab**, enter a different **user ID** (**1** in the first tab, **2** in the second tab, **3** in the third tab) and press **Connect** in every tab.
+3. To send a message, enter the **Recipient ID** (1, 2, or 3) and the message, then press **Send**.
+4. Message behaviour:
+   * Messages are delivered instantly if the recipient is online.
+   * Messages are stored for later delivery if the recipient is offline.
+   * Pending messages are released once the offline user comes online.
 5. Optionally, watch gateway logs:
 
 ```bash
@@ -440,13 +440,13 @@ Type `\q` to leave the database.
 
 ### **3. Run Web UI**
 
-1. Open `test.html` in **two browser tabs**.
-2. In **each tab**, enter a **user ID 1, 2 and 3** and press **Connect** in every tab.
-3. Enter a **Reciepient ID** (1,2 or 3) and the message, then press **Send**
-4. Send messages between users:
-   * Messages delivered instantly if recipient is online.
-   * Messages stored for later delivery if recipient is offline.
-   * Pending messages will be released once the offline user is online
+1. Open `test.html` in **three browser tabs**.
+2. In **each tab**, enter a different **user ID** (**1** in the first tab, **2** in the second tab, **3** in the third tab) and press **Connect** in every tab.
+3. To send a message, enter the **Recipient ID** (1, 2, or 3) and the message, then press **Send**.
+4. Message behaviour:
+   * Messages are delivered instantly if the recipient is online.
+   * Messages are stored for later delivery if the recipient is offline.
+   * Pending messages are released once the offline user comes online.
 5. Optionally, watch gateway logs:
 
 ```bash
