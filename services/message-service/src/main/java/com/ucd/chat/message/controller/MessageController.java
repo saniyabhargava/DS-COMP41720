@@ -11,8 +11,7 @@ import java.util.Map;
 
 /**
  * REST API for the message-service.
- * NOTE: we intentionally do NOT expose /health here to avoid a mapping clash
- * with HealthController (which already maps /api/message/health).
+ * We intentionally do NOT expose /health here to avoid a mapping clash
  */
 @RestController
 @RequestMapping("/api/message")
