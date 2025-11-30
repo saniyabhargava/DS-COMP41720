@@ -19,6 +19,7 @@ curl -s -X POST $GATEWAY_URL/register \
   -H "Content-Type: application/json" \
   -d '{"username":"carol","password":"1234"}'; echo
 
+
 echo "=== Login Users ==="
 curl -s -X POST $GATEWAY_URL/login \
   -H "Content-Type: application/json" \
@@ -27,9 +28,5 @@ curl -s -X POST $GATEWAY_URL/login \
 curl -s -X POST $GATEWAY_URL/login \
   -H "Content-Type: application/json" \
   -d '{"username":"bob","password":"1234"}'; echo
-
-curl -s -X POST $GATEWAY_URL/login \
-  -H "Content-Type: application/json" \
-  -d '{"username":"carol","password":"1234"}'; echo
 
 echo "=== Users Registered and Logged In ==="

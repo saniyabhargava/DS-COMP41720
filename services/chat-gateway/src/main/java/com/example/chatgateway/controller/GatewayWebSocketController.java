@@ -42,8 +42,10 @@ public class GatewayWebSocketController {
         // Forward via REST for persistence
         var response = gatewayService.sendMessage(message, recipientOnline);
 
+        Object responseBody = response != null ? response.getBody() : "null";
+
         messagingTemplate.convertAndSend("/queue/ack-" + senderId,
-                Map.of("log", "Message stored/forwarded via REST: " + response.getBody()));
+                Map.of("log", "Message stored/forwarded via REST: " + responseBody));
 
         // Build WS payload
         Map<String,Object> wsPayload = Map.of(
