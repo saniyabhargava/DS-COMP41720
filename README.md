@@ -109,6 +109,11 @@ docker build -t ds-comp41720-user-presence-service:latest -f ./services/user-pre
 docker build -t ds-comp41720-message-service:latest -f ./services/message-service/Dockerfile .
 docker build -t ds-comp41720-chat-gateway:latest -f ./services/chat-gateway/Dockerfile .
 ```
+Build the websocket-test pod
+```bash
+cd ../websocket-test
+docker build -t websocket-test .
+```
 
 > **Note:** The `userdb` and `messagedb` deployments use the official Postgres image (`postgres:16`) with `imagePullPolicy: Never`.
 > If you do not already have this image locally, pull it with:
@@ -116,6 +121,7 @@ docker build -t ds-comp41720-chat-gateway:latest -f ./services/chat-gateway/Dock
 > ```bash
 > docker pull postgres:16
 > ```
+
 
 ### 2. Enable Kubernetes in Docker Desktop
 
@@ -228,33 +234,26 @@ The system provides two test scripts for different purposes:
   * Manual pod deletion is required to verify failover.
   * Tests system resilience inside the cluster using service DNS.
 * **Usage:**
-1. Build Docker image:
-
-```bash
-cd ../websocket-test
-docker build -t websocket-test .
-```
-
-2. Deploy in Kubernetes:
+1. Deploy in Kubernetes:
 
 ```bash
 cd ../kubernetes
 kubectl apply -f ../kubernetes/deployments/websocket-test-deployment.yaml
 ```
 
-3. Verify the pod is running:
+2. Verify the pod is running:
 
 ```bash
 kubectl get pods
 ```
 
-4. Run script in Kubernetes:
+3. Run script in Kubernetes:
 
 ```bash
 kubectl logs deployment/websocket-test -f
 ```
 
-5. The script will prompt you to delete pods while traffic flows.
+4. The script will prompt you to delete pods while traffic flows.
 
 #### Kill a gateway pod:
 
