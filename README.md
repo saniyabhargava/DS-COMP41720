@@ -234,26 +234,20 @@ The system provides two test scripts for different purposes:
   * Manual pod deletion is required to verify failover.
   * Tests system resilience inside the cluster using service DNS.
 * **Usage:**
-1. Deploy in Kubernetes:
 
-```bash
-cd ../kubernetes
-kubectl apply -f ../kubernetes/deployments/websocket-test-deployment.yaml
-```
-
-2. Verify the pod is running:
+1. Verify the pod is running:
 
 ```bash
 kubectl get pods
 ```
 
-3. Run script in Kubernetes:
+2. Run script in Kubernetes:
 
 ```bash
 kubectl logs deployment/websocket-test -f
 ```
 
-4. The script will prompt you to delete pods while traffic flows.
+3. The script will prompt you to delete pods while traffic flows.
 
 #### Kill a gateway pod:
 
@@ -287,20 +281,31 @@ Kubernetes will automatically restart pods.
   * Fully automated: register → login → connect via WebSocket → send messages → logout.
   * Tests system under heavy load from **outside Kubernetes**, via the Gateway service.
 * **Usage:**
-TO RUN THE LOAD TEST
-macOS :
-    in load-test folder, use:
-        ./run-test.sh
-    or run loadtest directly:
-        node loadtest.bundle.js
 
-window/powershell :
-    in load-test folder, use:
-        ./run-window.bat
-    or run loadtest directly:
-        node loadtest.bundle.js
+#### TO RUN THE LOAD TEST
+
+**macOS**
+1. Navigate to the `load-test` folder.
+2. Run the test script:
+```bash
+./run-test.sh
+```
+**Or** run `loadtest` directly:
+```bash
+node loadtest.bundle.js
+```
+
+**Windows / PowerShell**
+1. Navigate to the `load-test` folder.
+2. Run the test script:
+```powershell
+./run-window.bat
+```
+**Or** run `loadtest` directly:
+```powershell
+node loadtest.bundle.js
+```
     
-
 **Key Differences**
 
 | Aspect          | Java Kubernetes Test       | JS Load Test Script      |
