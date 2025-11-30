@@ -23,14 +23,15 @@ public class PresenceMonitor {
     // Run every 1 minute
     @Scheduled(fixedRate = 60000)
     public void checkInactiveUsers() {
-        List<User> allUsers = userService.getAllUsers();
+        List<User> allUsers = userService.getAllUsers(); // Get all users from service
         LocalDateTime now = LocalDateTime.now();
 
         for (User user : allUsers) {
+            // Only check users who are online and have a last active time
             if (user.isOnline() && user.getLastActiveAt() != null) {
                 Duration inactive = Duration.between(user.getLastActiveAt(), now);
                 if (inactive.compareTo(TIMEOUT) > 0) {
-                    userService.setUserOffline(user.getUserId());
+                    userService.setUserOffline(user.getUserId()); // Mark user offline
                     System.out.println("Marked user offline due to inactivity: " + user.getUsername());
                 }
             }

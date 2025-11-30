@@ -71,7 +71,7 @@ public class KubernetesWebSocketTest {
             for (KubernetesWebSocketTest client : clients) {
                 client.sendMessage("Hello from " + client.clientId + " #" + i);
             }
-            Thread.sleep(1000); // pause between rounds
+            Thread.sleep(1000); // Pause between rounds
         }
 
         // Simulate Gateway pod failure

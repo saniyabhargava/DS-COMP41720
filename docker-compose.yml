@@ -1,5 +1,5 @@
-# Build entire chat system: docker compose up --build
-# Later, to start container without re-building: docker-compose up
+# Build and run entire chat system: docker compose up --build
+# Later, to start containers without re-building: docker-compose up
 
 version: "3.8"
 services:
@@ -9,8 +9,8 @@ services:
       dockerfile: services/chat-gateway/Dockerfile
     container_name: gateway
     ports:
-      - "8080:8080"
-    # Ensure other two containers run before gateway container
+      - "8080:8080" # Map container port 8080 to host for external access
+    # Ensure user and message services start before gateway
     depends_on:
       - user-presence-service
       - message-service
@@ -24,9 +24,9 @@ services:
       dockerfile: services/user-presence-service/Dockerfile
     container_name: userpresence
     ports:
-      - "8082:8082"
+      - "8082:8082" # Map container port to host for testing
     depends_on:
-      - userdb
+      - userdb  # Ensure user database starts first
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://userdb:5432/chat_system_db
       - SPRING_DATASOURCE_USERNAME=postgres
@@ -43,10 +43,9 @@ services:
       - POSTGRES_PASSWORD=x
       - POSTGRES_DB=chat_system_db
     ports:
-      - "5433:5432" # 5433 is port used locally, Postgres inside container always listens on 5432 by default so have to map host to container
-    # Store potgres db files
+      - "5433:5432" # 5433 is the port used locally, PostgreSQL inside container listens on 5432 by default so have to map host to container
     volumes:
-      - user_data:/var/lib/postgresql/data
+      - user_data:/var/lib/postgresql/data # Persist user database data
 
   message-service:
     build:
@@ -71,10 +70,11 @@ services:
       - POSTGRES_PASSWORD=postgres
       - POSTGRES_DB=messages_db
     ports:
-      - "5434:5432"
+      - "5434:5432" # Host 5434 mapped to container 5432
     volumes:
-      - message_data:/var/lib/postgresql/data
+      - message_data:/var/lib/postgresql/data # Persist message database data
 
 volumes:
+  # Named volumes for persistent database storage
   user_data:
   message_data:

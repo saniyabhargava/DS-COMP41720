@@ -1,14 +1,20 @@
-﻿<project xmlns="http://maven.apache.org/POM/4.0.0"
+﻿<!-- POM for User Presence Service -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
+
+  <!-- Link to parent POM for chat system -->
   <parent>
     <groupId>com.ucd.chat</groupId>
     <artifactId>distributed-chat-system</artifactId>
     <version>1.0.0</version>
     <relativePath>../../pom.xml</relativePath>
   </parent>
+
   <artifactId>user-presence-service</artifactId>
+
+  <!-- Dependencies for building and running the service -->
   <dependencies>
     <dependency>
         <groupId>org.springframework.boot</groupId>
@@ -18,6 +24,8 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-actuator</artifactId>
     </dependency>
+
+    <!-- Testing dependencies -->
     <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-test</artifactId>
@@ -40,10 +48,14 @@
         <version>5.7.0</version>
         <scope>test</scope>
     </dependency>
+
+    <!-- WebSocket support -->
     <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-websocket</artifactId>
     </dependency>
+
+    <!-- JPA / database support -->
     <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -53,6 +65,8 @@
         <artifactId>postgresql</artifactId>
         <scope>runtime</scope>
     </dependency>
+
+    <!-- Security support -->
     <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-security</artifactId>
@@ -60,20 +74,21 @@
   </dependencies>
 
   <build>
-      <plugins>
-          <plugin>
-              <groupId>org.springframework.boot</groupId>
-              <artifactId>spring-boot-maven-plugin</artifactId>
-              <version>3.2.0</version>
-              <executions>
-                  <execution>
-                      <goals>
-                          <goal>repackage</goal>
-                      </goals>
-                  </execution>
-              </executions>
-          </plugin>
-      </plugins>
+    <plugins>
+        <!-- Spring Boot Maven plugin to package service as an executable JAR -->
+        <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+            <version>3.2.0</version>
+            <executions>
+                <execution>
+                    <goals>
+                        <goal>repackage</goal>
+                    </goals>
+                </execution>
+            </executions>
+        </plugin>
+    </plugins>
   </build>
 
 </project>
