@@ -212,7 +212,8 @@ curl http://message-service:8081/api/message/health # You should see "status: UP
 curl http://user-presence-service:8082/api/user/health # You should see "User-presence service is healthy."
 ```
 
-To quit shell type exit and hit enter.
+Type `exit` to leave shell.
+
 ---
 
 ## Functional & Load Testing
