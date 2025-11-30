@@ -369,11 +369,13 @@ Type `exit` (or `q` then `exit`) to leave the database.
 ### **3. Run Web UI**
 
 1. Open `test.html` in **two browser tabs**.
-2. In each tab, enter a **user ID** and press **Connect**.
-3. Send messages between users:
+2. In **each tab**, enter a **user ID 1, 2 and 3** and press **Connect** in every tab.
+3. Enter a **Reciepient ID** (1,2 or 3) and the message, then press **Send**
+4. Send messages between users:
    * Messages delivered instantly if recipient is online.
    * Messages stored for later delivery if recipient is offline.
-4. Optionally, watch gateway logs:
+   * Pending messages will be released once the offline user is online
+5. Optionally, watch gateway logs:
 
 ```bash
 kubectl logs -f chat-gateway-<pod-name>
@@ -439,11 +441,13 @@ Type `\q` to leave the database.
 ### **3. Run Web UI**
 
 1. Open `test.html` in **two browser tabs**.
-2. In each tab, enter a **user ID** and press **Connect**.
-3. Send messages between users:
+2. In **each tab**, enter a **user ID 1, 2 and 3** and press **Connect** in every tab.
+3. Enter a **Reciepient ID** (1,2 or 3) and the message, then press **Send**
+4. Send messages between users:
    * Messages delivered instantly if recipient is online.
    * Messages stored for later delivery if recipient is offline.
-4. Optionally, watch gateway logs:
+   * Pending messages will be released once the offline user is online
+5. Optionally, watch gateway logs:
 
 ```bash
 kubectl logs -f chat-gateway-<pod-name>
