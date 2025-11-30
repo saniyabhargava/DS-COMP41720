@@ -31,7 +31,7 @@ The system is decomposed into three core services:
 
 ---
 
-## **Overview**
+## Overview
 This system implements a fully distributed real-time chat platform using three microservices:
 
 1. **Message Service**
@@ -79,48 +79,45 @@ Deployed on **Kubernetes**, the system supports:
 ```
 ---
 
-##  Local Setup (optional)
-
-### **1. Clone**
-```bash
-# Clone repository
-git clone https://github.com/saniyabhargava/DS-COMP41720.git
-cd DS-COMP41720
-```
-
-### **2. Build**
-```bash
-mvn clean package -DskipTests
-```
-
-### **3. Run any service**
-```bash
-# Chat Gateway
-mvn -pl services/chat-gateway spring-boot:run
-
-# Message Service
-mvn -pl services/message-service spring-boot:run
-
-# User & Presence Service
-mvn -pl services/user-presence-service spring-boot:run
-```
-
-### **4. Health Checks**
-```bash
-curl http://localhost:8080/health
-curl http://localhost:8081/health
-curl http://localhost:8082/health
-```
-
-### **Default Ports**
+## Ports
 | Service         | Port     | Description                |
 | --------------- | -------- | -------------------------- |
 | Chat Gateway    | **8080** | Entry point                |
 | Message Service | **8081** | Messaging & storage        |
 | User & Presence | **8082** | User management + presence |
 
-##  Official Setup - Deployment on Kubernetes
-### **1. Enable Kubernetes in Docker Desktop**
+---
+
+## Setup
+## Clone Repository
+```bash
+git clone https://github.com/saniyabhargava/DS-COMP41720.git
+cd DS-COMP41720
+```
+
+##  Deployment on Kubernetes
+
+### 1. Docker images
+**Important:** Before deploying to Kubernetes, build all Docker images locally. 
+
+> **Note:** Ensure Docker Desktop is running.
+
+```bash
+# From project root
+mvn clean package
+docker build -t ds-comp41720-user-presence-service:latest -f ./services/user-presence-service/Dockerfile .
+docker build -t ds-comp41720-message-service:latest -f ./services/message-service/Dockerfile .
+docker build -t ds-comp41720-chat-gateway:latest -f ./services/chat-gateway/Dockerfile .
+```
+
+> **Note:** The `userdb` and `messagedb` deployments use the official Postgres image (`postgres:16`) with `imagePullPolicy: Never`.
+> If you do not already have this image locally, pull it with:
+>
+> ```bash
+> docker pull postgres:16
+> ```
+
+### 2. Enable Kubernetes in Docker Desktop
 
 Make sure *Docker Desktop → Kubernetes → Enable* is on.
 
@@ -133,7 +130,7 @@ kubectl get nodes
 
 ---
 
-### **2. Apply all deployment files**
+### 3. Apply all deployment files
 
 From project root:
 
@@ -144,7 +141,7 @@ kubectl apply -R -f .
 
 ---
 
-### **3. Verify pods are running**
+### 4. Verify pods are running
 
 ```bash
 kubectl get pods
@@ -155,11 +152,12 @@ Expected:
 * 2× chat-gateway pods
 * 2× message-service pods
 * 1× user-presence pod
-* DB pods (userdb + messagedb)
+* Database pods (userdb + messagedb)
+* 1× WebSocket Test pod
 
 ---
 
-### **4. Verify persistent volumes**
+### 5. Verify persistent volumes
 
 ```bash
 kubectl get pvc
@@ -169,7 +167,7 @@ Both databases should show **Bound**.
 
 ---
 
-### **5. Check services**
+### 6. Check services
 
 ```bash
 kubectl get svc
@@ -177,7 +175,7 @@ kubectl get svc
 
 ---
 
-### **6. Test Chat Gateway**
+### 7. Test Chat Gateway
 
 Find its port:
 
@@ -185,7 +183,7 @@ Find its port:
 kubectl get svc chat-gateway
 ```
 
-Health check:
+Health check (in browser):
 
 ```
 http://localhost:32075/health
@@ -193,111 +191,87 @@ http://localhost:32075/health
 
 ---
 
-### **7. Test Internal Service Communication**
+### 8. Test Internal Service Communication
 
 Enter the gateway pod:
 
 ```bash
+# Pod name can be checked by running: kubectl get pods
 kubectl exec -it <chat-gateway-pod> -- /bin/sh
 ```
 
 #### Message Service health
 
 ```bash
-curl http://message-service:8081/api/message/health
+curl http://message-service:8081/api/message/health # You should see "status: UP"
 ```
 
 #### User Presence Service health
 
 ```bash
-curl http://user-presence-service:8082/api/user/health
+curl http://user-presence-service:8082/api/user/health # You should see "User-presence service is healthy."
 ```
 
+To quit shell type exit and hit enter.
 ---
 
-## ** Functional System Testing**
+## Functional & Load Testing
+The system provides two test scripts for different purposes:
 
-### **1. Register a User**
+### 1. Kubernetes WebSocket Test (Java)
 
-Example (PowerShell):
-
-```powershell
-Invoke-RestMethod -Method Post `
-    -Uri "http://localhost:32075/api/gateway/register" `
-    -ContentType "application/json" `
-    -Body (@{ username = "alice"; password = "pass123" } | ConvertTo-Json)
-```
-
-### **2. Log In**
-
-```powershell
-Invoke-RestMethod -Method Post `
-  -Uri "http://localhost:32075/api/gateway/login" `
-  -ContentType "application/json" `
-  -Body (@{ username = "alice"; password = "pass123" } | ConvertTo-Json)
-```
-
----
-
-## **Database Validation**
-
-### User DB
+* **Location:** `websocket-test/KubernetesWebSocketTest.java`
+* **Purpose:** Test **WebSocket connectivity, multi-pod failover, and fault tolerance** within Kubernetes.
+* **Behaviour:**
+  * Simulates multiple clients (~10) connecting to the User Presence service.
+  * Manual pod deletion is required to verify failover.
+  * Tests system resilience inside the cluster using service DNS.
+* **Usage:**
+1. Build Docker image:
 
 ```bash
-kubectl exec -it userdb-<pod> -- psql -U postgres -d chat_system_db
-SELECT * FROM users;
-```
-
-### Message DB
-
-```bash
-kubectl exec -it messagedb-<pod> -- psql -U postgres -d messages_db
-SELECT * FROM messages;
-```
-
----
-
-## **Scaling, Fault Tolerance & Load Balancing Test**
-
-A custom **websocket-test** deployment is provided to simulate clients.
-
-### **1. Build test image**
-
-```bash
-cd websocket-test
+cd ../websocket-test
 docker build -t websocket-test .
 ```
 
-### **2. Deploy tester**
+2. Deploy in Kubernetes:
 
 ```bash
+cd ../kubernetes
 kubectl apply -f ../kubernetes/deployments/websocket-test-deployment.yaml
 ```
 
-### **3. Run**
+3. Verify the pod is running:
+
+```bash
+kubectl get pods
+```
+
+4. Run script in Kubernetes:
 
 ```bash
 kubectl logs deployment/websocket-test -f
 ```
 
-The script will prompt you to delete pods while traffic flows.
+5. The script will prompt you to delete pods while traffic flows.
 
 #### Kill a gateway pod:
 
 ```bash
+# In a separate terminal
 kubectl delete pod -l app=chat-gateway --force --grace-period=0
 ```
 
 #### Kill a message-service pod:
 
 ```bash
+# In a separate terminal
 kubectl delete pod -l app=message-service --force --grace-period=0
 ```
 
 Kubernetes will automatically restart pods.
 
-#### **Expected behavior**
-
+#### **Expected behaviour**
 * Clients remain connected
 * Messages continue flowing
 * Traffic routes to remaining replicas
@@ -305,5 +279,112 @@ Kubernetes will automatically restart pods.
 
 ---
 
+### 2. Load Test Script (JavaScript)
+
+* **Location:** `services/chat-gateway/load-test/chat_load_test.js`
+* **Purpose:** Simulate **hundreds of users** to test **system performance, message throughput, and stress handling**.
+* **Behaviour:**
+  * Fully automated: register → login → connect via WebSocket → send messages → logout.
+  * Tests system under heavy load from **outside Kubernetes**, via the Gateway service.
+* **Usage:**
+1. Install dependencies:
+...
+2. Run script:
+...
+
+**Key Differences**
+
+| Aspect          | Java Kubernetes Test       | JS Load Test Script      |
+| --------------- | -------------------------- | ------------------------ |
+| Context         | Inside Kubernetes pods     | External client (local)  |
+| Focus           | Fault tolerance & failover | Performance & throughput |
+| Client count    | Small (~10)                | Large (~300)             |
+| Pod interaction | Manual deletion required   | Fully automated          |
+| Technology      | Java WebSocket client      | JS + SockJS + STOMP      |
+
+---
+
+## **UI Testing**
+A simple web-based test interface is provided to **simulate real user interactions** and verify **instant messaging behavior**, including offline message storage.
+
+### **1. Test Scenario**
+
+* Register 3 users
+* Log in 2 users
+* Test sending messages between online users and check what happens if a user is offline
+
+### **Windows Option**
+
+1. Go into the `scripts/` folder
+
+```bash
+cd scripts 
+```
+
+2. Set execution policy to allow running local scripts:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+3. Run the test script:
+
+```powershell
+.\test_gateway_socket.ps1
+```
+
+---
+
+### **2. Verify Users in Database**
+
+Check the user entries in PostgreSQL:
+
+```bash
+# Find pod name
+kubectl get pods
+
+# Get into the pod
+kubectl exec -it userdb-7dbc569bc5-m7n6k -- psql -U postgres -d chat_system_db
+SELECT * FROM users; # Note their user_ids
+```
+
+Type `exit` (or `q` then `exit`) to leave the database.
+
+---
+
+### **3. Run Web UI**
+
+1. Open `test.html` in **two browser tabs**.
+2. In each tab, enter a **user ID** and press **Connect**.
+3. Send messages between users:
+   * Messages delivered instantly if recipient is online.
+   * Messages stored for later delivery if recipient is offline.
+4. Optionally, watch gateway logs:
+
+```bash
+kubectl logs -f chat-gateway-<pod-name>
+```
+
+### **4. Verify Messages in Database**
+
+Check stored messages in PostgreSQL:
+
+```bash
+# Find pod name
+kubectl get pods
+
+# Get into the pod
+kubectl exec -it messagedb-77f6dc98bd-7csqx -- psql -U postgres -d messages_db
+SELECT * FROM messages;
+```
+
+Type `exit` (or `q` then `exit`) to leave the database.
+
+---
+
+### **Mac Option**
+...
+
+---
 # License
 This project is for academic use only as part of COMP41720 — Distributed Systems, University College Dublin.
