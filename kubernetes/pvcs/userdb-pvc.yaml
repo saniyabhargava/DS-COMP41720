@@ -5,7 +5,7 @@ metadata:
   name: userdb-pvc
 spec:
   accessModes:
-    - ReadWriteOnce
+    - ReadWriteOnce # Ensures data consistency by allowing only one pod to write at a time
   resources:
     requests:
       storage: 1Gi

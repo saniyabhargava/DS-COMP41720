@@ -15,4 +15,4 @@ spec:
       containers:
       - name: websocket-test
         image: kubernetes-websocket-test:latest
-        imagePullPolicy: Never
+        imagePullPolicy: Never # Use local image

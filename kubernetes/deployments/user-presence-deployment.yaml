@@ -15,12 +15,12 @@ spec:
       containers:
         - name: user-presence-service
           image: ds-comp41720-user-presence-service:latest
-          imagePullPolicy: Never
+          imagePullPolicy: Never # Use local image
           ports:
-            - containerPort: 8082
+            - containerPort: 8082 # Container port exposed by User Presence Service
           env:
             - name: SPRING_DATASOURCE_URL
-              value: "jdbc:postgresql://userdb:5432/chat_system_db"
+              value: "jdbc:postgresql://userdb:5432/chat_system_db" # URL to user database
             - name: SPRING_DATASOURCE_USERNAME
               value: "postgres"
             - name: SPRING_DATASOURCE_PASSWORD

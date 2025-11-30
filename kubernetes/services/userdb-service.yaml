@@ -1,12 +1,13 @@
+# Expose pod internally to other services
 apiVersion: v1
 kind: Service
 metadata:
   name: userdb
 spec:
   selector:
-    app: userdb
+    app: userdb # Routes traffic to pods with this label
   ports:
     - protocol: TCP
-      port: 5432
-      targetPort: 5432
-  type: ClusterIP
+      port: 5432 # Cluster-internal service port
+      targetPort: 5432 # Container port the service forwards traffic to
+  type: ClusterIP # Internal exposure

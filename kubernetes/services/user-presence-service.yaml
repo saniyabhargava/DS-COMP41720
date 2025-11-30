@@ -1,12 +1,13 @@
+# Expose pod internally to other services
 apiVersion: v1
 kind: Service
 metadata:
   name: user-presence-service
 spec:
   selector:
-    app: user-presence-service
+    app: user-presence-service # Routes traffic to pods with this label
   ports:
     - protocol: TCP
-      port: 8082
-      targetPort: 8082
+      port: 8082 # Cluster-internal service port
+      targetPort: 8082 # Container port the service forwards traffic to
   type: ClusterIP # Internal exposure
