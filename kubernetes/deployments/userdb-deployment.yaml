@@ -15,20 +15,20 @@ spec:
       containers:
         - name: userdb
           image: postgres:16
-          imagePullPolicy: Never
+          imagePullPolicy: Never # Use local image
           ports:
-            - containerPort: 5432
+            - containerPort: 5432 # Default PostgreSQL port
           env:
             - name: POSTGRES_USER
               value: "postgres"
             - name: POSTGRES_PASSWORD
               value: "x"
             - name: POSTGRES_DB
-              value: "chat_system_db"
+              value: "chat_system_db" # Name of database for User Presence Service
           volumeMounts:
             - mountPath: /var/lib/postgresql/data
-              name: userdb-storage
+              name: userdb-storage # Persistent volume for data persistence
       volumes:
         - name: userdb-storage
           persistentVolumeClaim:
-            claimName: userdb-pvc
+            claimName: userdb-pvc # Connects to PVC for persistent storage

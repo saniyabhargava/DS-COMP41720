@@ -1,11 +1,11 @@
-# Stores db data persistently so it is not lost when pods are restarted/rescheduled
+# Stores database data persistently so it is not lost when pods are restarted/rescheduled
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: messagedb-pvc
 spec:
   accessModes:
-    - ReadWriteOnce
+    - ReadWriteOnce # Ensures data consistency by allowing only one pod to write at a time
   resources:
     requests:
       storage: 1Gi
