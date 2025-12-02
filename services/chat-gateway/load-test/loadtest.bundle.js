@@ -22731,7 +22731,7 @@ var import_sockjs_client = __toESM(require_entry());
 var REST_URL = "http://localhost:32075/api/gateway";
 var WS_URL = "http://localhost:32075/ws";
 var PASSWORD = "pass123";
-var NUM_USERS = 100;
+var NUM_USERS = 90;
 var users = [];
 async function registerUser(username) {
   try {

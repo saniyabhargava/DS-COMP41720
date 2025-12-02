@@ -6,7 +6,7 @@ import SockJS from "sockjs-client";
 const REST_URL = "http://localhost:32075/api/gateway";
 const WS_URL = "http://localhost:32075/ws"; // SockJS uses HTTP endpoint
 const PASSWORD = "pass123";
-const NUM_USERS = 100;
+const NUM_USERS = 90;
 
 const users = [];
 
