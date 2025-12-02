@@ -11,8 +11,9 @@ import com.example.chatgateway.service.GatewayService;
 
 @Controller
 public class GatewayWebSocketController {
-
+    // Service layer for REST forwarding
     private final GatewayService gatewayService;
+    // Spring's template for sending messages to WebSocket clients
     private final SimpMessagingTemplate messagingTemplate;
 
     public GatewayWebSocketController(GatewayService gatewayService,
@@ -23,10 +24,12 @@ public class GatewayWebSocketController {
 
     @MessageMapping("/sendMessage")
     public void sendMessage(@Payload Map<String, Object> message) {
+        // Extract sender and recipient IDs from payload
         String senderId = String.valueOf(message.get("sender"));
         String recipientId = String.valueOf(message.get("receiver"));
-
+        // Check if sender exists and is online
         if (!gatewayService.doesUserExist(senderId) || !gatewayService.isUserOnline(senderId)) {
+             // Notify sender that they cannot send the message
             messagingTemplate.convertAndSend("/queue/errors-" + senderId,
                     Map.of("error", "Sender not logged in or does not exist"));
             return;
@@ -35,15 +38,14 @@ public class GatewayWebSocketController {
         // ACK log
         messagingTemplate.convertAndSend("/queue/ack-" + senderId,
                 Map.of("log", "Received WS message: " + message));
-
+        // Check if recipient is online
         boolean recipientOnline = gatewayService.isUserOnline(recipientId);
+        // Update message status depending on recipient's online status
         message.put("status", recipientOnline ? "SENT" : "STORED_FOR_LATER");
 
         // Forward via REST for persistence
         var response = gatewayService.sendMessage(message, recipientOnline);
-
         Object responseBody = response != null ? response.getBody() : "null";
-
         messagingTemplate.convertAndSend("/queue/ack-" + senderId,
                 Map.of("log", "Message stored/forwarded via REST: " + responseBody));
 

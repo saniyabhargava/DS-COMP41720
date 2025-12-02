@@ -29,10 +29,11 @@ public class PresenceSubscriber {
 
     private static final Logger log = LoggerFactory.getLogger(PresenceSubscriber.class);
 
-    private final GatewayService gatewayService;
-    private final SimpMessagingTemplate messagingTemplate;
-    private final WebSocketClient client = new StandardWebSocketClient();
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final GatewayService gatewayService;       // Service layer for fetching pending messages
+    private final SimpMessagingTemplate messagingTemplate; // For sending WebSocket messages to clients
+    private final WebSocketClient client = new StandardWebSocketClient(); // Standard WebSocket client
+    private final ObjectMapper mapper = new ObjectMapper(); // JSON serializer/deserializer
+
     // private final String wsUrl = "ws://localhost:8082/ws/presence";
     // kubernetes cluster connection
     private final String wsUrl = "ws://user-presence-service:8082/ws/presence";
@@ -72,16 +73,17 @@ public class PresenceSubscriber {
 
                 @Override
                 public void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception {
+                    // Parse incoming JSON message from user-presence service
                     Map<String, Object> event = mapper.readValue(message.getPayload().toString(), Map.class);
-
                     String status = (String) event.get("status");
                     String userId = String.valueOf(event.get("userId"));
-
+                    // If user is online, and if there is pending messages, send them
                     if ("online".equalsIgnoreCase(status)) {
                         List<Map<String, Object>> pending = gatewayService.fetchPendingMessages(userId);
 
                         if (!pending.isEmpty()) {
                             pending.forEach(msgMap -> {
+                                // Extract sender and content with multiple fallback keys
                                 String sender = first(msgMap, "sender","from","senderId","fromId","source");
                                 String content = first(msgMap, "content","message","text","body");
 
@@ -90,7 +92,7 @@ public class PresenceSubscriber {
                                     "content", content != null ? content : "",
                                     "status", "SENT"
                                 );
-
+                                // Send pending message to user's WebSocket queue
                                 messagingTemplate.convertAndSend("/queue/messages-" + userId, clientPayload);
                             });
                         }
@@ -111,20 +113,20 @@ public class PresenceSubscriber {
                 @Override
                 public boolean supportsPartialMessages() { return false; }
 
-            }, wsUrl).get();
+            }, wsUrl).get();// Wait for connection to complete
         } catch (Exception e) {
             log.warn("[PresenceSubscriber] Initial connect failed: {}. Scheduling reconnect", e.toString());
             scheduleReconnect();
         }
     }
-
+    //Schedule a reconnect attempt using exponential backoff
     private void scheduleReconnect() {
         int attempt = reconnectAttempt.incrementAndGet();
         long delay = Math.min((1L << Math.min(attempt, 6)) , MAX_BACKOFF_SECONDS); // exponential capped at MAX_BACKOFF_SECONDS
         log.info("[PresenceSubscriber] Scheduling reconnect attempt {} in {}s", attempt, delay);
         scheduler.schedule(this::doConnect, delay, TimeUnit.SECONDS);
     }
-
+    //Helper method to fetch the first non-empty value from multiple possible keys in a map
     private String first(Map<String, Object> map, String... keys) {
         for (String k : keys) {
             Object v = map.get(k);
