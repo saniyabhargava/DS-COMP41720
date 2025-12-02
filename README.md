@@ -362,7 +362,7 @@ kubectl exec -it userdb-<pod-name> -- psql -U postgres -d chat_system_db
 SELECT * FROM users; # Note their user_ids
 ```
 
-Type `exit` (or `q` then `exit`) to leave the database.
+Type `exit` (or `\q`) to leave the database.
 
 ---
 
@@ -394,7 +394,7 @@ kubectl exec -it messagedb-<pod-name> -- psql -U postgres -d messages_db
 SELECT * FROM messages;
 ```
 
-Type `exit` (or `q` then `exit`) to leave the database.
+Type `exit` (or `\q`) to leave the database.
 
 ---
 
@@ -430,7 +430,7 @@ Check the user entries in PostgreSQL:
 kubectl get pods
 
 # Get into the pod
-kubectl exec -it userdb-7dbc569bc5-m7n6k -- psql -U postgres -d chat_system_db
+kubectl exec -it userdb-<pod-name> -- psql -U postgres -d chat_system_db
 SELECT * FROM users; # Note their user_ids
 ```
 
@@ -462,7 +462,7 @@ Check stored messages in PostgreSQL:
 kubectl get pods
 
 # Get into the pod
-kubectl exec -it messagedb-77f6dc98bd-7csqx -- psql -U postgres -d messages_db
+kubectl exec -it messagedb-<pod-name> -- psql -U postgres -d messages_db
 SELECT * FROM messages;
 ```
 
